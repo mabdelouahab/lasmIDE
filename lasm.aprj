@@ -15,7 +15,7 @@ Description=main
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asm.svg
-Content=–Äê3
+Content=– 
 LangID=ASM
 
 [main.inc]
@@ -24,6 +24,7 @@ Description=main
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
+Content=
 LangID=INCASM
 
 [inputbox.asm]

@@ -81,6 +81,8 @@
 
 	NotebookPageArray   		gpointer    256 dup(0)   
 	Arg_Project		                	gpointer  0
+    include files.inc
+    
 	include buildlog.inc
 	IF @Platform EQ WIN64
 		include wterminal.inc
@@ -90,7 +92,6 @@
 	include build.inc   
 	
     include findandreplace.wedg
-    include files.inc
 	include Wedg_Dialog_Project_Option.wedg    
 	
 	include Notebook.inc

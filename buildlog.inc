@@ -1,4 +1,4 @@
-.proto g_ptr_array_remove_index,g_ptr_array_new,g_ptr_array_find,g_ptr_array_add,g_match_info_fetch_named,atoi
+.proto g_ptr_array_remove_index,g_ptr_array_new,g_ptr_array_find,g_ptr_array_add,g_match_info_fetch_named,atoi,g_canonicalize_filename,g_regex_replace_literal
     Files_Get_OFile_From_Name proto :gpointer
 .data
     build_log_out   gpointer 0          ; GString* لـ stdout
@@ -14,6 +14,8 @@
     ; قواعد التحليل: مجموعات مسمّاة file/line/kind/msg
     rx_gcc  db "^(?<file>.+?):(?<line>\d+)(?::\d+)?:\s*(?<kind>fatal error|[Ee]rror|[Ww]arning)\s*:?\s*(?<msg>.*)$",0
     rx_masm db "^\s*(?<file>.+?)\((?<line>\d+)(?:,\d+)?\)\s*:\s*(?<kind>fatal error|[Ee]rror|[Ww]arning)\s*(?<msg>.*)$",0
+    esc_rx   gpointer 0
+    esc_pat  db "\x1b\[[0-9\x3b]*[A-Za-z]",0        ; رموز ANSI (\x3b = الفاصلة المنقوطة)
     err_rules gpointer rx_gcc, rx_masm, 0
     err_rx    gpointer 0, 0, 0          ; GRegex مترجمة (كسولاً)
 .code
@@ -83,7 +85,8 @@
         mov rax,gpointer ptr [rax]
         mov b,rax
     .endif
-    mov r,rv(g_strconcat,a,b,0)
+    mov r,rv(g_strconcat,a,addr nl_str,b,0)
+    ;mov r,rv(g_strconcat,a,b,0)
     invoke g_mutex_unlock,addr build_log_lock
     mov rax,r
     ret
@@ -136,6 +139,52 @@
     .endif
     ret
 .endp
+
+.proc build_errors_find_ofile , _full:gpointer      ; يعيد OFile* أو 0
+    local idx:gpointer, o:gpointer, p:gpointer, c1:gpointer, c2:gpointer, r:gint
+.shadow
+    mov c1,rv(g_canonicalize_filename,_full,0)
+    m2m idx,Current_Prj_OFiles
+    .if idx
+        @@:
+        mov rax,idx
+        mov rax,gpointer ptr [rax]
+        .if rax
+            mov o,rax
+            .if [rax].OFile.Path
+                mov p,rv(g_build_filename,[rax].OFile.Path,[rax].OFile.FileName,0)
+            .else
+                mov rax,o
+                .if [rax].OFile.Dir
+                    mov p,rv(g_build_filename,Current_Prj_Path,[rax].OFile.Dir,[rax].OFile.FileName,0)
+                .else
+                    mov rax,o
+                    mov p,rv(g_build_filename,Current_Prj_Path,[rax].OFile.FileName,0)
+                .endif
+            .endif
+            mov c2,rv(g_canonicalize_filename,p,0)
+            invoke g_free,p
+            IF @Platform EQ 1
+                invoke g_ascii_strcasecmp,c1,c2
+            ELSE
+                invoke g_strcmp0,c1,c2
+            ENDIF
+            mov r,eax
+            invoke g_free,c2
+            .if r==0
+                invoke g_free,c1
+                mov rax,o
+                ret
+            .endif
+            add idx,sizeof gpointer
+            jmp @B
+        .endif
+    .endif
+    invoke g_free,c1
+    xor eax,eax
+    ret
+.endp
+
 .proc build_errors_mark , _file:gpointer, _line:gint, _kind:gpointer, _msg:gpointer
     local full:gpointer, ofile:gpointer, sbuf:gpointer, cat:gpointer
     local it:GtkTextIter, m:gpointer, txtc:gpointer
@@ -149,11 +198,22 @@
     .else
         mov full,rv(g_build_filename,Current_Prj_Path,_file,0)
     .endif
-    mov ofile,rv(Files_Get_OFile_From_Name,full)
+    mov ofile,rv(build_errors_find_ofile,full)
     invoke g_free,full
     .if ofile==0
-        ret                                 ; الملف غير مفتوح
+        ret
     .endif
+    mov rcx,ofile
+    mov rax,[rcx+7*8];.OFile.buffer;[rax].OFile.buffer
+    mov sbuf,rax
+    .if sbuf==0
+        ret
+    .endif
+    ;mov ofile,rv(Files_Get_OFile_From_Name,full)
+    ;invoke g_free,full
+    ;.if ofile==0
+    ;    ret                                 ; الملف غير مفتوح
+    ;.endif
     ; mov sbuf,<GtkSourceBuffer الخاص بهذا الـ OFile>   ← عدّل حسب هيكلك
     .if err_bufs==0
         mov err_bufs,rv(g_ptr_array_new)
@@ -228,12 +288,20 @@
     xor eax,eax
     ret
 .endp
-.proc build_errors_process , _ud:gpointer       ; تصلح لـ g_idle_add و g_timeout_add
-    local txt:gpointer, lines:gpointer, i:gpointer
+.proc build_errors_process , _ud:gpointer
+    local txt:gpointer, lines:gpointer, i:gpointer, clean:gpointer, slen:gpointer
 .shadow
     mov build_log_on,0
     invoke asm_errors_clear
     mov txt,rv(build_log_get)
+    .if esc_rx==0
+        mov esc_rx,rv(g_regex_new,addr esc_pat,0,0,0)
+    .endif
+    mov slen,-1                                  ; gssize كامل 64 بت
+    mov clean,rv(g_regex_replace_literal,esc_rx,txt,slen,0,addr empty_s,0,0)
+    invoke g_free,txt
+    mov rax,clean
+    mov txt,rax
     mov lines,rv(g_strsplit,txt,addr nl_str,-1)
     mov rax,lines
     mov i,rax

@@ -337,7 +337,7 @@
     ENDIF
  	
  	IF 	@Platform EQ 3	;	ELF64
-     	invoke g_signal_handler_disconnect,WTerminal,assemble_handler_id
+     	;invoke g_signal_handler_disconnect,WTerminal,assemble_handler_id
     ENDIF	
  		.if _status==0
  			Terminal_Print "... SUCCESS"
