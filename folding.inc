@@ -3,6 +3,7 @@
 	fold_minus  equ 1
 	fold_vert   equ 2
 	fold_end    equ 3
+	.proto g_slist_free
 .data
     __rcol  				REAL8    	1.0
     __rcolC 				REAL8    	0.0
@@ -12,13 +13,19 @@
 	folding_Attribute_Vert	gpointer	0   
 	Notebook_Get_Current_Viewer proto
 	Notebook_Get_Viewer_From_Buffer proto :gpointer
-	include Cfolding.inc
-.data
+	;include Cfolding.inc
+
+	cat_indent db "indent",0
+	cat_cont   db "indent-cont",0
+	key_depth  db "depth",0
+
 	folding_tmp___first_word 	db 	256	dup(0)
 	folding_tmp___second_word 	db 	256	dup(0)
 	folding_tmp___Curly_Bracket	db 	256	dup(0)
 .code
-	.proc get_fold_minus_pixbuf  
+	; get_mark_at: أول علامة من _category عند iter تماماً، أو 0
+
+	.ProC get_fold_minus_pixbuf  
 		local lsurface:gpointer
 		local lcr:gpointer
 		local __w
@@ -183,8 +190,7 @@
 			invoke gtk_text_mark_set_visible,rax,TRUE
 		.endif
 	.endp 
-	.proc place_mark_S , ltb:gpointer,lln:guint,l_S_mark:gpointer,lNmark:gint
-		local lv:gpointer
+	.proc place_mark_SEx , ltb:gpointer,lln:guint,l_S_mark:gpointer,lNmark:gint,Startiter:gpointer,lv:gpointer 
 		local __iter:GtkTextIter
 		local priority:gint	
 	.shadow
@@ -204,9 +210,8 @@
 				invoke gtk_source_view_set_mark_attributes,lv,l_S_mark,folding_Attribute_End,0
 			.endif
 		.endif
-
 		invoke gtk_text_buffer_get_iter_at_line,ltb,addr __iter,lln
-		invoke gtk_source_buffer_create_source_mark,ltb,0,l_S_mark,addr __iter
+		invoke gtk_source_buffer_create_source_mark,ltb,0,l_S_mark,Startiter
 		invoke gtk_text_mark_set_visible,rax,TRUE
 	.endp 
 	.proc Folding_Set_Attributes  
@@ -239,8 +244,40 @@
 		invoke gtk_source_view_set_mark_attributes,lv,"-",folding_Attribute_Minus,0
 		invoke gtk_source_view_set_mark_attributes,lv,".",folding_Attribute_End,0
 		invoke gtk_source_view_set_mark_attributes,lv,"|",folding_Attribute_Vert,0
-	   
+		
+		mov r12,rv(gtk_source_mark_attributes_new	)				
+		invoke gtk_source_view_set_mark_attributes,lv, addr cat_indent, r12, 0
+		invoke gtk_source_view_set_mark_attributes, lv,addr cat_cont,  r12, 0	
+	   invoke g_object_unref, r12
 	.endp   
+	
+		.proc place_mark_S , ltb:gpointer,lln:guint,l_S_mark:gpointer,lNmark:gint
+		local lv:gpointer
+		local __iter:GtkTextIter
+		local priority:gint	
+	.shadow
+		mov priority,-1
+		mov lv,rv(Notebook_Get_Current_Viewer)
+		.if rv( gtk_source_view_get_mark_attributes,lv,l_S_mark,0)==0
+			.if folding_Attribute_Plus==0
+				call Folding_Set_Attributes
+			.endif
+			.if lNmark == fold_plus
+				invoke gtk_source_view_set_mark_attributes,lv,l_S_mark,folding_Attribute_Plus,0
+			.elseif lNmark == fold_minus
+				invoke gtk_source_view_set_mark_attributes,lv,l_S_mark,folding_Attribute_Minus,0
+			.elseif lNmark == fold_vert
+				invoke gtk_source_view_set_mark_attributes,lv,l_S_mark,folding_Attribute_Vert,0
+			.elseif lNmark == fold_end
+				invoke gtk_source_view_set_mark_attributes,lv,l_S_mark,folding_Attribute_End,0
+			.endif
+		.endif
+
+		invoke gtk_text_buffer_get_iter_at_line,ltb,addr __iter,lln
+		invoke gtk_source_buffer_create_source_mark,ltb,0,l_S_mark,addr __iter
+		invoke gtk_text_mark_set_visible,rax,TRUE
+	.endp 
+
 	.proc on_line_mark_activated  uses r12 ,viewer:gpointer,liter:gpointer,event:gpointer,lbuffer:gpointer
 		local ln:guint
 		local luter:gpointer
@@ -353,218 +390,187 @@
 
 			.endif
 		invoke g_free ,__CatdBase
-		g_slist_free proto :gpointer
+
 		g_slist_free(marksSList)
 		gtk_text_iter_free(luter)
 		gtk_text_iter_free(lDuterP)
 		gtk_text_iter_free(lDuterM)
 
 	.endp 
-	.proc folding_get_first_and_second_word ,  _str:qword  
- 		local l_str:gpointer
- 		local l_Lnstr:gpointer
-	.shadow	    
- 
-		mov rcx,_str
-		lea rsi,folding_tmp___first_word
-		mov byte ptr [rsi],0
-		lea rsi,folding_tmp___second_word
-		mov byte ptr [rsi],0
-		.if byte ptr [rcx] == 0ah || byte ptr [rcx] == 0dh  || byte ptr [rcx] == 0  
-			ret
+	
+	.proc folding_processing_TextEx, textbuffer:gpointer,_Line:gint,pBase:gpointer,pText:gpointer,pList:gpointer,_start_Iter:gpointer,_source_view:gpointer
+		local tmp:GtkTextIter
+		local rule:qword, minfo:qword, cat:qword
+		local idx:dword, spos:gint, epos:gint, baseIdx:dword, kind:dword, found:dword
+		.shadow
+		mov found,0
+		mov idx,0
+		.if pList==0
+		    jmp @@exit
 		.endif
-		mov l_Lnstr,0
-		.if byte ptr [rcx] == ";" 
-			lea rsi,folding_tmp___first_word
-			mov rax,rsi
-			@@:
-				.if byte ptr [rcx] == 0ah || byte ptr [rcx] == 0dh || byte ptr [rcx] == 0  || byte ptr [rcx] == " " || byte ptr [rcx] == 09h
-					mov byte ptr [rsi],0
-					ret
+		invoke gtk_text_iter_get_line_index,pBase   ; ليست بداية السطر دائماً، انظر الملاحظة 2
+		mov baseIdx,eax
+		@@rule:
+			mov rcx,pList
+			mov eax,idx
+			cmp eax,[rcx].FoldList.count
+			jae @@exit
+			imul eax,eax,sizeof FoldRule
+			add rax,sizeof FoldList
+			add rax,pList
+			mov rule,rax
+			mov rdx,rax
+			invoke g_regex_match,[rdx].FoldRule.regex,pText,0,addr minfo
+			.if eax
+		@@m:
+				invoke g_match_info_fetch_pos,minfo,0,addr spos,addr epos
+				invoke gtk_text_iter_assign,addr tmp,pBase
+				mov eax,baseIdx
+				add eax,spos
+				invoke gtk_text_iter_set_line_index,addr tmp,eax
+				invoke gtk_source_buffer_iter_has_context_class,textbuffer,addr tmp,addr context_class_comment
+				.if eax==0
+				    invoke gtk_source_buffer_iter_has_context_class,textbuffer,addr tmp,addr context_class_string
 				.endif
-				mov r9b,byte ptr [rcx]
-				mov byte ptr [rsi],r9b
-				inc rsi
-				inc rcx
-				inc l_Lnstr
-				.if l_Lnstr==128
-					mov byte ptr [rsi],0
-					ret
+				.if eax==0
+				    mov rdx,rule
+				    mov rax,[rdx].FoldRule.category
+				    mov cat,rax
+				    mov eax,[rdx].FoldRule.kind
+				    mov kind,eax
+				    place_mark_SEx(textbuffer,_Line,cat,kind,_start_Iter,_source_view)
+				    mov found,1
+				.else
+				    invoke g_match_info_next,minfo,0
+				    test eax,eax
+				    jnz @@m
 				.endif
-				jmp @B
-			ret
-		.endif
-		@@:
-			.if byte ptr [rcx] == 0ah || byte ptr [rcx] == 0dh || byte ptr [rcx] == 0 || byte ptr [rcx] == ";" || byte ptr [rcx] == "'"  || byte ptr [rcx] == '"'
-				ret
 			.endif
-			.if byte ptr [rcx] == " " || byte ptr [rcx] == 09h
-				inc rcx
-				jmp @B
+			invoke g_match_info_free,minfo
+			.if found
+				jmp @@exit
 			.endif
-		lea rsi,folding_tmp___first_word
-		mov rax,rsi
-		@@:
-			mov byte ptr [rsi],0
-			.if byte ptr [rcx] == 0ah || byte ptr [rcx] == 0dh || byte ptr [rcx] == 0  || byte ptr [rcx] == ";" || byte ptr [rcx] == "'"  || byte ptr [rcx] == '"'
-				ret
-			.endif
-			.if  byte ptr [rcx] == " " || byte ptr [rcx] == 09h
-				jmp @F
-			.endif
-			inc l_Lnstr
-			.if l_Lnstr==128
-				mov l_Lnstr,0
-				jmp @F
-			.endif
-			mov r9b,byte ptr [rcx]
-			mov byte ptr [rsi],r9b
-			inc rsi
-			inc rcx
-			jmp @B
-		@@:
+			inc idx
+			jmp @@rule
+		@@exit:
+		xor rax,rax
+	.endp	
 
-			lea rsi,folding_tmp___second_word
-			mov byte ptr [rsi],0
-		@@:
-			.if byte ptr [rcx] == 0ah || byte ptr [rcx] == 0dh  || byte ptr [rcx] == 0  || byte ptr [rcx] == ";" || byte ptr [rcx] == "'"  || byte ptr [rcx] == '"'
-				xor rax,rax
-				ret
-			.endif
-			.if byte ptr [rcx] == " " || byte ptr [rcx] == 09h
-				inc rcx
-				jmp @B
-			.endif
-
-		@@:
-			mov byte ptr [rsi],0
-			.if byte ptr [rcx] == 0 || byte ptr [rcx] == 0ah || byte ptr [rcx] == 0dh  || byte ptr [rcx] == " " || byte ptr [rcx] == 09h  || byte ptr [rcx] == ";" || byte ptr [rcx] == "'"  || byte ptr [rcx] == '"'
-				ret
-			.endif
-			inc l_Lnstr
-			.if l_Lnstr==128
-				ret
-			.endif
-			mov r9b,byte ptr [rcx]
-			mov byte ptr [rsi],r9b
-			inc rsi
-			inc rcx
-			jmp @B
-		    RET
-	.endp 
-	.proc folding_processing_Text , textbuffer:gpointer,_Line:gint,_OFile:gpointer
-		local iter:GtkTextIter
-		local iter1:GtkTextIter
-		local __EndStr:gpointer
-		local mark:gpointer
-		local _Folding_Word_List:gpointer
-		local _Folding_Word_End_List:gpointer
-		local n_text:gpointer
-		local UpC_str:gpointer
-	.shadow
-		.if _Line==-1	
-			invoke gtk_text_buffer_get_insert,textbuffer
-			invoke  gtk_text_buffer_get_iter_at_mark,textbuffer,addr iter,rax
-			invoke gtk_text_iter_get_line,addr iter
-			mov _line,eax	
-		.endif
-		invoke gtk_text_buffer_get_iter_at_line,textbuffer,addr iter,_line
-		invoke gtk_text_buffer_get_iter_at_line,textbuffer,addr iter1,_line
-		invoke gtk_text_iter_forward_to_line_end,addr iter1
-		invoke gtk_source_buffer_remove_source_marks,textbuffer,addr iter,addr iter,0
-	 
-		invoke gtk_text_iter_get_text,addr iter,addr iter1
-		mov UpC_str,rv(g_strup,rax)
-		.if byte ptr [rax]==0ah || byte ptr [rax]==0dh || byte ptr [rax]==0
-			jmp Exit_folding_processing_Text
+	
+	 .proc get_line_indent0, text:qword, support_tab:byte
+		.if rdi == 0
+		    mov eax, -1
+		    ret
 		.endif
 
-		folding_get_first_and_second_word(UpC_str)
-		    m2m _Folding_Word_List		,Settings_Folding_First_Word_Liste
-		    m2m _Folding_Word_End_List	,Settings_Folding_EndOf_First_Word_Liste
-			.if _Folding_Word_List
-			 @@: 
-			   	mov rax,_Folding_Word_List    
-			   	mov rax,[rax] 
-			 	.if  rax
-			 		.if 	rv(g_strcmp0,addr folding_tmp___first_word, rax) == 0 	
- 
-					   	mov rax,_Folding_Word_End_List    
-					   	mov rax,[rax] 
-				 		mov __EndStr,rv(g_strconcat,str$("-"),rax,0,0,0,0,0) 
- 
-				 		place_mark_S(textbuffer,_line,__EndStr,fold_minus)
-						invoke g_free ,__EndStr
-						jmp Exit_folding_processing_Text
-		   	 		.endif
-			 		add _Folding_Word_List,8
-			 		add _Folding_Word_End_List,8
-			 		jmp @B
-			 	.endif
-			.endif
-		    m2m _Folding_Word_List		,Settings_Folding_Second_Word_Liste
-		    m2m _Folding_Word_End_List	,Settings_Folding_EndOf_Second_Word_Liste
-			.if _Folding_Word_List
-			 @@: 
-			   	mov rax,_Folding_Word_List    
-			   	mov rax,[rax] 
-			 	.if  rax
-			 		.if 	rv(g_strcmp0,addr folding_tmp___second_word, rax) == 0 	
-					   	mov rax,_Folding_Word_End_List    
-					   	mov rax,[rax] 
-				 		mov __EndStr,rv(g_strconcat,str$("-"),rax,0,0,0,0,0) 
-				 		place_mark_S(textbuffer,_line,__EndStr,fold_minus)
-						invoke g_free ,__EndStr
-						jmp Exit_folding_processing_Text
-		   	 		.endif
-			 		add _Folding_Word_List,8
-			 		add _Folding_Word_End_List,8
-			 		jmp @B
-			 	.endif
-			.endif
-			m2m _Folding_Word_List		,Settings_Folding_First_Word_End_Liste
-			.if _Folding_Word_List
-			 @@: 
-			   	mov rax,_Folding_Word_List    
-			   	mov rax,[rax] 
-			 	.if  rax
-			 		.if 	rv(g_strcmp0,addr folding_tmp___first_word, rax) == 0 					
-				 		mov __EndStr,rv(g_strconcat,str$("."),addr folding_tmp___first_word,0,0,0,0,0)	 
-				 		place_mark_S(textbuffer,_line,__EndStr,fold_end)
-						invoke g_free ,__EndStr
-						jmp Exit_folding_processing_Text
-		   	 		.endif
-			 		add _Folding_Word_List,8
-			 		jmp @B
-			 	.endif
-			.endif
-			    m2m _Folding_Word_List,Settings_Folding_Second_Word_End_Liste
-			.if _Folding_Word_List
-			 @@: 
-			   	mov rax,_Folding_Word_List    
-			   	mov rax,[rax] 
-			 	.if  rax
-			 		.if 	rv(g_strcmp0,addr folding_tmp___second_word, rax) == 0 					
-				 		mov __EndStr,rv(g_strconcat,str$("."),addr folding_tmp___second_word,0)
-				 		place_mark_S(textbuffer,_line,__EndStr,fold_end)
-						invoke g_free ,__EndStr
-						jmp Exit_folding_processing_Text
-		   	 		.endif
-			 		add _Folding_Word_List,8
-			 		jmp @B
-			 	.endif
-			.endif
- 
-			.if rv(folding_Right_Curly_Bracket_Exist,UpC_str)
-		 		place_mark_S(textbuffer,_line,str$(".}"),fold_end)
-				jmp Exit_folding_processing_Text
-			.endif
+		xor ecx, ecx        ; tabs = 0 
+		xor edx, edx        ; spaces = 0
+		mov rax, rdi        ; pointer to txt
 
-			.if rv(folding_Left_Curly_Bracket_Exist,UpC_str)
-		 		place_mark_S(textbuffer,_line,str$("-}"),fold_minus)
-				jmp Exit_folding_processing_Text
-			.endif
-	Exit_folding_processing_Text:
-		g_free(UpC_str)	
+		@@:
+		    .if byte ptr [rax] == " "
+		        inc edx
+		    .elseif byte ptr [rax] == 09h
+		        inc ecx
+		    .else
+		        jmp @F
+		    .endif
+		    inc rax          
+		    jmp @B
+		@@:
+		.if byte ptr [rax] == 0 || byte ptr [rax] == 0ah || byte ptr [rax] == 0dh
+		    mov eax, 65535
+		    ret
+		.endif
+		.if (!sil && ecx > 0) || (edx > 0 && ecx > 0) || (edx >= 65535 || ecx > 32767)
+		    mov eax, -1
+		    ret
+		.endif
+
+		mov eax, ecx
+		shl eax, 16
+		or  eax, edx
+		ret
 	.endp
-
+	
+	enum IndentTabMode_RefuseTab,IndentTabMode_AllowTabs,IndentTabMode_TabsOnly
+	; get_line_indent Win/Linux:
+	; text (qword) - مؤشر بداية السطر
+	; tab_mode (byte: IndentTabMode_RefuseTab=no tabs, IndentTabMode_AllowTabs=allow tabs, IndentTabMode_TabsOnly=tabs only)
+	; allow_mixed (byte: FALSE=forbid mixing, TRUE=allow mixing)
+	; tab_width (dword: 0=keep raw counts, >0=convert tabs to spaces using this width)
+	.proc get_line_indent1 uses rbx r12 , text:qword, tab_mode:byte, allow_mixed:byte, tab_width:dword, _iter:qword, buffer:qword
+	.shadow
+		.if text == 0
+		    mov eax, -1
+		    ret
+		.endif
+		mov r12, _iter
+		mov r8, text         ; r8 = مؤشر القراءة المتحرك في النص
+		mov r9d, tab_width  ; r9d = tab_width
+		xor r10d, r10d      ; r10d = عدد المسافات الخام (raw spaces)
+		xor r11d, r11d      ; r11d = عدد القفزات الخام (raw tabs)
+		xor ecx, ecx        ; ecx = العمود البصري المحسوب (visual column)
+		@@:
+		    mov al, byte ptr [r8]
+		    .if al == " "
+		        .if tab_mode == IndentTabMode_TabsOnly            ; وضع إجبارية القفز يرفض المسافات
+		            mov eax, -1
+		            ret
+		        .endif
+		        inc r10d
+		        inc ecx
+		    .elseif al == 09h
+		        .if tab_mode == IndentTabMode_RefuseTab            ; وضع منع القفز يرفض \t
+		            mov eax, -1
+		            ret
+		        .endif
+		        inc r11d
+		        .if r9d > 0             ; حساب العمود البصري: col = col + W - (col % W)
+		            mov eax, ecx
+		            xor edx, edx
+		            div r9d             ; edx = col % W
+		            mov eax, r9d
+		            sub eax, edx        ; eax = W - (col % W)
+		            add ecx, eax
+		        .endif
+		    .else
+		        jmp @F
+		    .endif
+		    inc r8
+		    jmp @B
+		@@:
+		.if al == 0 || al == 0ah || al == 0dh		; 1. التحقق من الأسطر الفارغة أو التي تحتوي على مسافات بيضاء فقط
+		    mov eax, 65535
+		    ret
+		.endif
+		.if !allow_mixed && r10d > 0 && r11d > 0		; 2. التحقق من شرط منع الخلط (إذا وجد الاثنان معاً)
+		    mov eax, -1
+		    ret
+		.endif
+		.if r9d > 0		; 3. إرجاع النتيجة حسب وضع tab_width
+		    .if ecx >= 65535
+		        mov eax, -1
+		        ret
+		    .endif
+		    mov ebx, ecx		    ; حفظ العمق المحسوب بالمسافات الصافية
+		.else
+		    .if r10d >= 65535 || r11d > 32767
+		        mov eax, -1
+		        ret
+		    .endif
+		    mov ebx, r11d		    ; حفظ التنسيق المزدوج القديم (Tabs في الأعلى، Spaces في الأسفل)
+		    shl ebx, 16
+		    or  ebx, r10d
+		.endif
+		mov rax, r8
+		sub rax, text  ; rax = عدد الأحرف الفعلية من بداية السطر
+		invoke gtk_text_iter_forward_chars, r12, rax
+		invoke gtk_source_buffer_iter_has_context_class, buffer, r12, addr context_class_comment
+        .if eax != 0
+        	mov eax, 65535            ; السطر يبدأ بتعليق
+        .else
+			mov eax,ebx
+        .endif
+		ret
+	.endp

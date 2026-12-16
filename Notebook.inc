@@ -18,7 +18,6 @@ include folding.inc
 	.proc Notebook_Get_Current_Viewer
 		local current_page:gpointer
 		local OFilesIndex:gpointer
-
 			mov current_page,rv(gtk_notebook_get_nth_page,WNotebook,rv(gtk_notebook_get_current_page,WNotebook))
 			m2m OFilesIndex,Current_Prj_OFiles
 			.if OFilesIndex==0
@@ -367,27 +366,404 @@ include folding.inc
 	.shadow
 		invoke gtk_widget_override_background_color,lwidget,0,0
 	.endp
-	.proc On_Buffer_delete_range ,	_self:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,_user_data:gpointer
+.data?
+  dirty_l1 gint ?
+  dirty_l2 gint ?
+  
+	.proc On_Buffer_delete_range_AFTER ,	buffer:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,user_data:gpointer
+		local l , l2 
 	.shadow
-		invoke gtk_source_buffer_remove_source_marks,_self,_start_Iter,_end_Iter,0
 		xor rax,rax
-	.endp
-	.proc On_Buffer_delete_range_AFTER ,	self:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,user_data:gpointer
-	.shadow
+		ret
+
+	    gtk_text_iter_get_line(_end_Iter)
+    	mov dirty_l2,eax
+    	gtk_text_iter_get_line(_start_Iter)
+    	mov dirty_l1,eax
+		;printf("On_Buffer_delete_range_AFTER,dirty_l1=%d,dirty_l2=%d\n",dirty_l1,dirty_l2)
 		gtk_text_iter_get_line(_start_Iter)
-		folding_processing_Text(self,eax,user_data)
+		;folding_processing_Text(buffer,eax,user_data)
 		xor rax,rax
 	.endp
+	; remove_fold_marks_at_line: يحذف علامات الطي (فئات تبدأ بـ + - .) من سطر واحد
+	.proc remove_fold_marks_at_line, buffer:gpointer, lineNo:gint
+		local lst:qword, node:qword, mk:qword
+		.shadow
+		invoke gtk_source_buffer_get_source_marks_at_line,buffer,lineNo,0
+		mov lst,rax
+		mov node,rax
+	@@loop:
+		cmp node,0
+		je @@done
+		mov rax,node
+		mov rax,[rax]                       ; GSList.data = GtkSourceMark*
+		mov mk,rax
+		invoke gtk_source_mark_get_category,mk
+		movzx ecx,byte ptr [rax]            ; أول حرف من الفئة (يُقرأ قبل الحذف)
+		.if ecx=='+' || ecx=='-' || ecx=='.'
+		    invoke gtk_text_buffer_delete_mark,buffer,mk
+		.endif
+		mov rax,node
+		mov rax,[rax+8]                     ; GSList.next
+		mov node,rax
+		jmp @@loop
+	@@done:
+		invoke g_slist_free,lst             ; القائمة فقط، لا العلامات
+	.endp
+	
+	
+	.proc On_Buffer_delete_range ,	buffer:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,_user_data:gpointer
+	.shadow
+		invoke gtk_source_buffer_remove_source_marks,buffer,_start_Iter,_end_Iter,0
+		xor rax,rax
+	.endp
+	; get_line_indent Win/Linux:
+	; text        : مؤشر بداية النص (الجزء الذي يبدأ منه _iter)
+	; tab_mode    : RefuseTab / AllowTabs / TabsOnly
+	; allow_mixed : FALSE=منع الخلط، TRUE=السماح (لا يُطبَّق في TabsOnly)
+	; tab_width   : 0=عدّ خام (tabs<<16 | spaces)، >0=تحويل القفز إلى مسافات
+	; _iter       : عند بداية text، وسيتحرك إلى أول حرف غير فارغ
+	; buffer      : GtkSourceBuffer
+	; الإرجاع: العمق، أو 65535 (سطر مهمل: فارغ أو تعليق)، أو -1 (خطأ تنسيق)
+	.proc get_line_indent uses rbx r12 r13, text:qword, tab_mode:byte, allow_mixed:byte, tab_width:dword, _iter:qword, buffer:qword
+	.shadow
+		.if text == 0
+		    mov eax, -1
+		    ret
+		.endif
+		mov r12, _iter          ; حفظ المعاملات قبل أن الكتابة rcx/r8/r9
+		mov r13, buffer
+		mov r8, text            ; مؤشر القراءة
+		mov r9d, tab_width
+		xor r10d, r10d          ; مسافات خام
+		xor r11d, r11d          ; قفزات خام
+		xor ecx, ecx            ; العمود البصري
+		xor ebx, ebx            ; علامة مخالفة (لا نرجع -1 فوراً)
+		@@:
+		    mov al, byte ptr [r8]
+		    .if al == " "
+		        inc r10d
+		        .if tab_mode != IndentTabMode_TabsOnly   ; في TabsOnly المسافات محاذاة، لا تُحسب
+		            inc ecx
+		        .endif
+		    .elseif al == 09h
+		        .if tab_mode == IndentTabMode_RefuseTab
+		            mov ebx, 1
+		        .elseif tab_mode == IndentTabMode_TabsOnly && r10d > 0   ; مسافة قبل قفز = مخالفة
+		            mov ebx, 1
+		        .endif
+		        inc r11d
+		        .if r9d > 0             ; col = col + W - (col % W)
+		            mov eax, ecx
+		            xor edx, edx
+		            div r9d
+		            mov eax, r9d
+		            sub eax, edx
+		            add ecx, eax
+		        .endif
+		    .else
+		        jmp @F
+		    .endif
+		    inc r8
+		    jmp @B
+		@@:
+		.if al == 0 || al == 0ah || al == 0dh      ; فارغ: مهمل مهما كان فيه من قفز/مسافات
+		    mov eax, 65535
+		    ret
+		.endif
+		.if ebx == 0
+		    .if tab_mode != IndentTabMode_TabsOnly && !allow_mixed && r10d > 0 && r11d > 0
+		        mov ebx, 1
+		    .endif
+		.endif
+		.if ebx != 0
+		    mov ebx, -1
+		.elseif r9d > 0
+		    .if ecx >= 65535
+		        mov ebx, -1
+		    .else
+		        mov ebx, ecx
+		    .endif
+		.else
+		    .if tab_mode == IndentTabMode_TabsOnly
+		        xor r10d, r10d          ; مسافات المحاذاة لا تدخل في الترميز
+		    .endif
+		    .if r10d >= 65535 || r11d > 32767
+		        mov ebx, -1
+		    .else
+		        mov ebx, r11d
+		        shl ebx, 16
+		        or  ebx, r10d
+		    .endif
+		.endif
+		mov rax, r8		; ---- التعليق يُفحص دائماً، حتى لو كانت النتيجة -1 ----
+		sub rax, text
+		invoke gtk_text_iter_forward_chars, r12, rax
+		invoke gtk_source_buffer_iter_has_context_class, r13, r12, addr context_class_comment
+		.if eax != 0
+		    mov eax, 65535
+		.else
+		    mov eax, ebx
+		.endif
+		ret
+	.endp	
+
+	.data
+		context_class_comment	db	"comment",0
+		context_class_string	db	"string",0
+	.proc get_mark_at uses rbx r12, buffer:qword, _iter:qword, _category:qword
+	.shadow
+		invoke gtk_source_buffer_get_source_marks_at_iter, buffer, _iter, _category
+		xor r12d, r12d
+		.if rax != 0
+		    mov rbx, rax
+		    mov r12, qword ptr [rbx]
+		    invoke g_slist_free, rbx
+		.endif
+		mov rax, r12
+		ret
+	.endp
+
+	; set_mark_at: يمسح علامات _category عند iter تماماً، ثم (إن كان _Enable) يضع واحدة
+	.proc set_mark_at uses rbx r12, buffer:qword, _iter:qword, _category:qword, _Enable:dword, _data:qword
+		local head:qword
+	.shadow
+		mov r12, buffer
+		invoke gtk_source_buffer_get_source_marks_at_iter, r12, _iter, _category
+		mov head, rax
+		mov rbx, rax
+		.while rbx != 0
+		    invoke gtk_text_buffer_delete_mark, r12, qword ptr [rbx]
+		    mov rbx, qword ptr [rbx+8]
+		.endw
+		invoke g_slist_free, head
+		.if _Enable != 0
+		    invoke gtk_source_buffer_create_source_mark, r12, 0, _category, _iter
+		    invoke g_object_set_data, rax, addr key_depth, _data
+		.endif
+		xor eax, eax
+		ret
+		
+	.endp
+		; block_end_line: آخر سطر معتبر أعمق من سطر _iter، أو -1 إن لم يكن رأس كتلة
+	; block_end_line: آخر سطر معتبر أعمق من سطر _iter، أو -1 إن لم يكن رأس كتلة
+	.proc block_end_line uses rbx r12, buffer:qword, _iter:qword
+		local iter:GtkTextIter
+	.shadow
+		get_mark_at(buffer,_iter,addr cat_indent)
+		.if rax == 0
+		    mov eax, -1
+		    ret
+		.endif
+		invoke g_object_get_data, rax, addr key_depth
+		mov ebx, eax                          ; عمق الرأس
+		mov r12d, -1
+		invoke gtk_text_iter_assign, addr iter, _iter
+		@@:
+		    invoke gtk_source_buffer_forward_iter_to_source_mark, buffer, addr iter, addr cat_indent
+		    .if eax == 0
+		        jmp @F
+		    .endif
+		    get_mark_at(buffer,addr iter,addr cat_indent)
+		    invoke g_object_get_data, rax, addr key_depth
+		    .if eax <= ebx                    ; أخ للرأس أو أعلى: انتهت الكتلة
+		        jmp @F
+		    .endif
+		    invoke gtk_text_iter_get_line, addr iter
+		    mov r12d, eax                     ; آخر سطر تابع حتى الآن
+		    jmp @B
+		@@:
+		    mov eax, r12d
+		ret
+	.endp
+	
+	
+	.proc On_Buffer_Highlight_Updated uses rbx, buffer:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,user_data:gpointer
+		local line:gint, line2:gint,indent:sdword, tab_width:dword
+		local iter:GtkTextIter, iter1:GtkTextIter, LText:gpointer
+		local cls:qword,iter0:GtkTextIter, iter2:GtkTextIter, nl:sdword
+		local in_cont:dword, next_cont:dword, skip:dword
+		.shadow
+		mov rbx,user_data     
+
+			   mov r10,[rbx].OFile.FoldList                     
+		invoke gtk_source_view_get_tab_width,[rbx].OFile.source_view
+		mov tab_width,eax
+		gtk_text_iter_get_line(_end_Iter)
+		mov line2,eax
+		gtk_text_iter_get_line(_start_Iter)
+		mov line,eax
+	@@:
+			invoke gtk_text_buffer_get_iter_at_line,buffer,addr iter,line
+			invoke gtk_text_iter_assign,addr iter0,addr iter       ; نسخة نظيفة لبداية السطر
+			remove_fold_marks_at_line(buffer,line)
+			invoke gtk_text_iter_assign,addr iter1,addr iter
+			invoke gtk_text_iter_ends_line,addr iter1
+			.if eax==0
+				invoke gtk_text_iter_forward_to_line_end,addr iter1
+			.endif
+			; iter0 = بداية السطر، iter1 = نهايته، لكل الأسطر
+			invoke gtk_source_buffer_remove_source_marks,buffer,addr iter0,addr iter1,addr cat_indent
+			get_mark_at(buffer,addr iter0,addr cat_cont)           ; الحالة المخزنة لهذا السطر
+			mov in_cont,0
+			.if rax != 0
+				mov in_cont,1
+			.endif
+			mov next_cont,0
+			invoke gtk_text_iter_equal,addr iter0,addr iter1
+			.if eax==0
+				invoke gtk_source_buffer_iter_has_context_class,buffer,addr iter,addr context_class_comment		; هل بداية السطر داخل تعليق متعدد الاسطر؟
+				.if eax  
+					lea r8,context_class_comment
+				.else
+					invoke gtk_source_buffer_iter_has_context_class,buffer,addr iter,addr context_class_string ; هل بداية السطر داخل نص متعدد الاسطر؟
+					lea r8,context_class_string
+				.endif
+				.if eax
+					mov cls,r8
+					invoke gtk_source_buffer_iter_forward_to_context_class_toggle,buffer,addr iter,cls; هنا قصدت استخدام iter للقفز إلى النقطة التي يكون فيها نهاية التعليق/النص
+					invoke gtk_text_iter_compare,addr iter,addr iter1
+					.if sdword ptr eax < 0; السطر ليس كله تعليق / نص  
+					   	XOR RAX,RAX
+					.endif
+				.endif
+				.if eax==0
+					invoke gtk_text_buffer_get_text,buffer,addr iter,addr iter1,0	
+					mov LText,rax
+										.if byte ptr [rax]!=0
+						mov r10,[rbx].OFile.FoldList
+	
+						.if r10 == 1	; --Start Based Indent ----------------------------
+							mov skip,0
+							.if in_cont != 0                       ; استمرار للسطر السابق
+								mov skip,1
+							.elseif qword ptr [rbx].OFile.skip_regex != 0
+								invoke g_regex_match,[rbx].OFile.skip_regex,LText,0,0
+								.if eax != 0
+									mov skip,1                     ; معالج مسبق
+								.endif
+							.endif
+							.if skip == 0
+								get_line_indent(LText,[rbx].OFile.tab_mode,[rbx].OFile.allow_mixed,tab_width,addr iter,buffer)
+								mov indent,eax
+							.else
+								mov indent,65535
+							.endif
+							.if indent != 65535 && indent != -1
+								movsxd rax, indent
+								set_mark_at(buffer,addr iter0,addr cat_indent,1,rax)
+							.endif
+							.if qword ptr [rbx].OFile.cont_regex != 0
+								.if skip != 0 || indent != 65535   ; سطر التعليق لا يُكمَل برمز استمرار
+									invoke g_regex_match,[rbx].OFile.cont_regex,LText,0,0
+									.if eax != 0
+										mov next_cont,1
+									.endif
+								.endif
+							.endif
+							
+						.else	;	end Based Indent -----------------------------------
+							mov r11,[rbx].OFile.source_view
+							folding_processing_TextEx(buffer,line,addr iter,LText,r10,addr iter,R11)
+						.endif
+					.endif
+					invoke g_free,LText
+				.endif
+			.endif
+			invoke gtk_text_iter_assign,addr iter2,addr iter0
+			invoke gtk_text_iter_forward_line,addr iter2
+			invoke gtk_text_iter_get_line,addr iter2
+			.if eax != line                                  ; يوجد سطر تالٍ (حتى لو كان فارغاً أخيراً)
+				mov nl,eax
+				get_mark_at(buffer,addr iter2,addr cat_cont)
+				xor ecx,ecx
+				.if rax != 0
+					inc ecx
+				.endif
+				.if ecx != next_cont                         ; تغيّرت الحالة
+					set_mark_at(buffer,addr iter2,addr cat_cont,next_cont,1)
+					mov eax,nl
+					.if sdword ptr eax > line2
+						mov line2,eax                        ; أعالج السطر التالي أيضاً
+					.endif
+				.endif
+			.endif
+			inc line
+			mov eax,line
+			.if sdword ptr eax <= line2
+				jmp @B
+			.endif
+		xor rax,rax
+	.endp		
+	.proc On_Buffer_Highlight_Updated77, buffer:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,user_data:gpointer
+		local line:gint, line2:gint,indent:sdword, tab_width:dword
+		local iter:GtkTextIter, iter1:GtkTextIter, LText:gpointer
+		local cls:qword,iter0:GtkTextIter, iter2:GtkTextIter, nl:sdword
+		.shadow
+		mov rbx,user_data                          
+		invoke gtk_source_view_get_tab_width,[rbx].OFile.source_view
+		mov tab_width,eax
+		gtk_text_iter_get_line(_end_Iter)
+		mov line2,eax
+		gtk_text_iter_get_line(_start_Iter)
+		mov line,eax
+		
+	@@:
+			invoke gtk_text_buffer_get_iter_at_line,buffer,addr iter,line
+			remove_fold_marks_at_line(buffer,line)
+			invoke gtk_text_iter_assign,addr iter1,addr iter
+			invoke gtk_text_iter_ends_line,addr iter1
+			.if eax==0
+				invoke gtk_text_iter_forward_to_line_end,addr iter1
+				invoke gtk_source_buffer_iter_has_context_class,buffer,addr iter,addr context_class_comment		; هل بداية السطر داخل تعليق متعدد الاسطر؟
+				.if eax  
+					lea r8,context_class_comment
+				.else
+					invoke gtk_source_buffer_iter_has_context_class,buffer,addr iter,addr context_class_string ; هل بداية السطر داخل نص متعدد الاسطر؟
+					lea r8,context_class_string
+				.endif
+				.if eax
+					mov cls,r8
+					invoke gtk_source_buffer_iter_forward_to_context_class_toggle,buffer,addr iter,cls; هنا قصدت استخدام iter للقفز إلى النقطة التي يكون فيها نهاية التعليق/النص
+					invoke gtk_text_iter_compare,addr iter,addr iter1
+					.if sdword ptr eax < 0; السطر ليس كله تعليق / نص  
+					   	XOR RAX,RAX
+					.endif
+				.endif
+				.if eax==0
+					invoke gtk_text_buffer_get_text,buffer,addr iter,addr iter1,0	
+					mov LText,rax
+					.if byte ptr [rax]!=0
+						mov r10,[rbx].OFile.FoldList
+						.if r10 == 1
+							get_line_indent(LText,[rbx].OFile.tab_mode,[rbx].OFile.allow_mixed,tab_width,addr iter,buffer)
+							mov indent,eax
+							;هنا نعالج الطي حسب المسافة البادئة
+						.else
+							mov r11,[rbx].OFile.source_view
+							folding_processing_TextEx(buffer,line,addr iter,LText,r10,addr iter,R11)
+						.endif
+					.endif
+					invoke g_free,LText
+				.endif
+			.endif
+			inc line
+			mov eax,line
+			.if sdword ptr eax <= line2
+				jmp @B
+			.endif
+		xor rax,rax
+	.endp		
 	.proc key_press 
 		xor eax,eax
 	.endp 
-	.proc buffer_insert_text uses rbx rbp r12 r13 r14 r15 ,textbuffer:gpointer,location_start:gpointer,text:gpointer,user_data:gpointer
-		local line			:gint
-		local Nline			:qword
-	.shadow
-		
-		 
 
+	.proc buffer_insert_text_AFTER uses rbx rbp r12 r13 r14 r15 ,buffer:gpointer,location_start:gpointer,text:gpointer,user_data:gpointer
+		local line			 
+		local Nline			 
+	.shadow
+		xor rax,rax
+		ret
 		gtk_text_iter_get_line(location_start)
 		mov line,eax
 		mov Nline,0
@@ -400,14 +776,19 @@ include folding.inc
 			inc r14	
 			jmp @B
 		.endif
+		mov eax, line
+		mov dirty_l2, eax
+		sub eax, Nline    
+		mov dirty_l1, eax
+		;printf("buffer_insert_text_AFTER,line=%d,Nline=%d ,dirty_l1=%d,dirty_l2=%d\n",line,Nline,dirty_l1,dirty_l2)
 		@@:
-		folding_processing_Text(textbuffer,line,user_data)
+		;folding_processing_Text(buffer,line,user_data)
 		.if Nline
 			dec Nline
 			dec line
 			jmp @B
 		.endif
-		    xor rax,rax
+		xor rax,rax
 	.endp
 	.proc button_press  uses r12 ,widget:gpointer,event:gpointer,user_data:gpointer
 		local status:gpointer
@@ -568,3 +949,116 @@ include folding.inc
 		invoke g_free,string
 		invoke g_object_unref,buffer
 	.endp
+fold_pending equ 4
+; ---------------------------------------------------------------------------
+.proc fold_place_pending_start uses rbx rsi rdi buffer:gpointer, start_line:guint, kind_str:qword
+    local pending_cat:gpointer
+    .shadow
+        mov pending_cat, rv(g_strconcat, str$("#"), kind_str, 0)
+        .if pending_cat != 0
+            invoke place_mark_S, buffer, start_line, pending_cat, fold_pending
+            invoke g_free, pending_cat
+        .endif
+        ret
+.endp
+.proc fold_place_pending_end uses rbx rsi rdi buffer:gpointer, end_line:guint, kind_str:qword
+    local pending_end_cat:gpointer
+    .shadow
+        mov pending_end_cat, rv(g_strconcat, str$("="), kind_str, 0)
+        .if pending_end_cat != 0
+            invoke place_mark_S, buffer, end_line, pending_end_cat, fold_pending
+            invoke g_free, pending_end_cat
+        .endif
+        ret
+.endp
+.proc fold_resolve_pending_end uses rbx rsi rdi, buffer:gpointer, end_line:guint, kind_str:qword
+    local search_iter:GtkTextIter
+    local rem_end_iter:GtkTextIter
+    local start_line:guint
+    local pending_cat:gpointer
+    local final_start_cat:gpointer
+    local final_end_cat:gpointer
+    local found_flag:gint
+    .shadow
+        mov found_flag, 0
+        mov pending_cat, rv(g_strconcat, str$("#"), kind_str, 0)
+        .if pending_cat == 0
+            xor eax, eax
+            ret
+        .endif
+        invoke gtk_text_buffer_get_iter_at_line, buffer, addr search_iter, end_line
+        invoke gtk_source_buffer_backward_iter_to_source_mark, buffer, addr search_iter, pending_cat
+        .if rax != 0
+            invoke gtk_text_iter_get_line, addr search_iter
+            mov start_line, eax
+            invoke gtk_text_iter_copy, addr search_iter
+            mov rbx, rax
+            .if rbx != 0
+                invoke gtk_source_buffer_remove_source_marks, buffer, addr search_iter, rbx, pending_cat
+                invoke gtk_text_iter_free, rbx
+            .endif
+            mov final_start_cat, rv(g_strconcat, str$("-"), kind_str, 0)
+            mov final_end_cat,   rv(g_strconcat, str$("."), kind_str, 0)
+            .if final_start_cat != 0 && final_end_cat != 0
+                invoke place_mark_S, buffer, start_line, final_start_cat, fold_minus
+                invoke place_mark_S, buffer, end_line,   final_end_cat,   fold_end
+                mov found_flag, 1
+            .endif
+            .if final_start_cat != 0
+                invoke g_free, final_start_cat
+            .endif
+            .if final_end_cat != 0
+                invoke g_free, final_end_cat
+            .endif
+        .endif
+        invoke g_free, pending_cat
+        mov eax, found_flag
+        ret
+.endp
+.proc fold_resolve_pending_start uses rbx rsi rdi, buffer:gpointer, start_line:guint, kind_str:qword
+    local search_iter:GtkTextIter
+    local end_iter_after:GtkTextIter
+    local found_end_line:guint
+    local pending_end_cat:gpointer
+    local final_start_cat:gpointer
+    local final_end_cat:gpointer
+    local found_flag:gint
+    .shadow
+        mov found_flag, 0
+        mov pending_end_cat, rv(g_strconcat, str$("="), kind_str, 0)
+        .if pending_end_cat == 0
+            xor eax, eax
+            ret
+        .endif
+        invoke gtk_text_buffer_get_iter_at_line, buffer, addr search_iter, start_line
+        invoke gtk_source_buffer_forward_iter_to_source_mark, buffer, addr search_iter, pending_end_cat
+        .if rax != 0
+            invoke gtk_text_iter_get_line, addr search_iter
+            mov found_end_line, eax
+            invoke gtk_text_iter_copy, addr search_iter
+            mov rbx, rax
+            .if rbx != 0
+                invoke gtk_text_iter_forward_char, rbx
+                invoke gtk_source_buffer_remove_source_marks, buffer, addr search_iter, rbx, pending_end_cat
+                invoke gtk_text_iter_free, rbx
+            .endif
+            mov final_start_cat, rv(g_strconcat, str$("-"), kind_str, 0)
+            mov final_end_cat,   rv(g_strconcat, str$("."), kind_str, 0)
+            .if final_start_cat != 0 && final_end_cat != 0
+                invoke place_mark_S, buffer, start_line,     final_start_cat, fold_minus
+                invoke place_mark_S, buffer, found_end_line, final_end_cat,   fold_end
+                mov found_flag, 1
+            .endif
+
+            .if final_start_cat != 0
+                invoke g_free, final_start_cat
+            .endif
+            .if final_end_cat != 0
+                invoke g_free, final_end_cat
+            .endif
+        .endif
+        invoke g_free, pending_end_cat
+        mov eax, found_flag
+        ret
+.endp
+

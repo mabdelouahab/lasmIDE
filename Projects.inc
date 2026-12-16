@@ -39,7 +39,245 @@ OProject STRUCT
 OProject ENDS
  	Current_Project OProject <>
 	TemplateProjectDialog PROTO	
-	.code
+	_PROJECT_FileName	EQU	"/projects/Project.INI"
+.DATA
+		List_Project		DQ	_NullStr
+		List_Project1		DQ	_NullStr
+		List_Project2		DQ	_NullStr
+		List_Project3		DQ	_NullStr
+		List_Project4		DQ	_NullStr
+		List_Project5		DQ	_NullStr
+		List_Project6		DQ	_NullStr
+		List_Project7		DQ	_NullStr
+		List_Project8		DQ	_NullStr
+		List_Project9		DQ	_NullStr
+		Menu_List_Project	DQ	0
+		Menu_List_Project1	DQ	0
+		Menu_List_Project2	DQ	0
+		Menu_List_Project3	DQ	0
+		Menu_List_Project4	DQ	0
+		Menu_List_Project5	DQ	0
+		Menu_List_Project6	DQ	0
+		Menu_List_Project7	DQ	0
+		Menu_List_Project8	DQ	0
+		Menu_List_Project9	DQ	0		
+	
+	InsertLastProjectMenuList macro
+	local m
+		 m=1
+	 	mov rax,List_Project
+	 	.if  byte ptr [rax]
+	 		.if Menu_List_Project==0
+				mov  Menu_List_Project ,rv( gtk_menu_item_new_with_label ,List_Project)
+				invoke gtk_container_add,rv(gtk_builder_get_object,GGtkBuilder,"WMnOpenProjectsubmenu"), Menu_List_Project	 
+				invoke gtk_widget_show,  Menu_List_Project
+		 		invoke g_signal_connect_data,  Menu_List_Project,"activate",addr MainWindow_callback_Open_Project_From_List,ADDR List_Project,0,0         
+	 		.else
+	 			invoke gtk_menu_item_set_label,Menu_List_Project,List_Project
+	 		.endif
+	 	.endif		 
+		 repeat 9
+		 	mov rax,@CatStr(<List_Project>,%m) 
+		 	.if  byte ptr [rax]
+		 		.if @CatStr(<Menu_List_Project>,%m)==0
+					mov  @CatStr(<Menu_List_Project>,%m) ,rv( gtk_menu_item_new_with_label ,@CatStr(<List_Project>,%m)  );
+					invoke gtk_container_add,rv(gtk_builder_get_object,GGtkBuilder,"WMnOpenProjectsubmenu"), @CatStr(<Menu_List_Project>,%m);	 
+					invoke gtk_widget_show,  @CatStr(<Menu_List_Project>,%m)
+			 		invoke g_signal_connect_data,  @CatStr(<Menu_List_Project>,%m),"activate",addr MainWindow_callback_Open_Project_From_List,ADDR @CatStr(<List_Project>,%m),0,0         
+		 		.else
+		 			invoke gtk_menu_item_set_label,@CatStr(<Menu_List_Project>,%m),@CatStr(<List_Project>,%m)
+		 		.endif
+		 	.endif		 
+		 	m=m+1
+		 endm
+	endm
+
+
+.code
+	.proc InsertInProjectList,ProjectStr:gpointer
+	local ProjectMenu:	gpointer
+	.shadow
+		.if ProjectStr==0
+			ret
+		.endif
+		.if byte ptr [ProjectStr]==0
+			ret
+		.endif
+		.if 		rv(g_strcmp0,ProjectStr,List_Project) == 0 
+			ret
+		.else
+			.if 		rv(g_strcmp0,ProjectStr,List_Project1) == 0 
+				SwapStr	List_Project,List_Project1
+			.else
+				.if 	rv(g_strcmp0,ProjectStr,List_Project2) == 0 
+					SwapStr	List_Project1,List_Project2
+					SwapStr	List_Project,List_Project1
+				.else
+					.if 	rv(g_strcmp0,ProjectStr,List_Project3) == 0 
+						SwapStr	List_Project3,List_Project2
+						SwapStr	List_Project1,List_Project2
+						SwapStr	List_Project,List_Project1
+					.else
+						.if 	rv(g_strcmp0,ProjectStr,List_Project4) == 0 
+							SwapStr	List_Project3,List_Project4
+							SwapStr	List_Project3,List_Project2
+							SwapStr	List_Project1,List_Project2
+							SwapStr	List_Project,List_Project1
+						.else
+							.if 	rv(g_strcmp0,ProjectStr,List_Project5) == 0 
+								SwapStr	List_Project5,List_Project4
+								SwapStr	List_Project3,List_Project4
+								SwapStr	List_Project3,List_Project2
+								SwapStr	List_Project1,List_Project2
+								SwapStr	List_Project,List_Project1
+							.else
+								.if 	rv(g_strcmp0,ProjectStr,List_Project6) == 0 
+									SwapStr	List_Project5,List_Project6
+									SwapStr	List_Project5,List_Project4
+									SwapStr	List_Project3,List_Project4
+									SwapStr	List_Project3,List_Project2
+									SwapStr	List_Project1,List_Project2
+									SwapStr	List_Project,List_Project1
+								.else
+									.if 	rv(g_strcmp0,ProjectStr,List_Project7) == 0 
+										SwapStr	List_Project7,List_Project6
+										SwapStr	List_Project5,List_Project6
+										SwapStr	List_Project5,List_Project4
+										SwapStr	List_Project3,List_Project4
+										SwapStr	List_Project3,List_Project2
+										SwapStr	List_Project1,List_Project2
+										SwapStr	List_Project,List_Project1
+									.else
+										.if 	rv(g_strcmp0,ProjectStr,List_Project8) == 0 
+											SwapStr	List_Project7,List_Project8
+											SwapStr	List_Project7,List_Project6
+											SwapStr	List_Project5,List_Project6
+											SwapStr	List_Project5,List_Project4
+											SwapStr	List_Project3,List_Project4
+											SwapStr	List_Project3,List_Project2
+											SwapStr	List_Project1,List_Project2
+											SwapStr	List_Project,List_Project1
+										.else
+											.if 	rv(g_strcmp0,ProjectStr,List_Project9) == 0 
+												SwapStr	List_Project9,List_Project8
+												SwapStr	List_Project7,List_Project8
+												SwapStr	List_Project7,List_Project6
+												SwapStr	List_Project5,List_Project6
+												SwapStr	List_Project5,List_Project4
+												SwapStr	List_Project3,List_Project4
+												SwapStr	List_Project3,List_Project2
+												SwapStr	List_Project1,List_Project2
+												SwapStr	List_Project,List_Project1
+											.else
+												SwapStr	List_Project9,List_Project8
+												SwapStr	List_Project7,List_Project8
+												SwapStr	List_Project7,List_Project6
+												SwapStr	List_Project5,List_Project6
+												SwapStr	List_Project5,List_Project4
+												SwapStr	List_Project3,List_Project4
+												SwapStr	List_Project3,List_Project2
+												SwapStr	List_Project1,List_Project2
+												SwapStr	List_Project,List_Project1
+												m2m	List_Project,ProjectStr		                                                                
+											.endif
+										.endif
+									.endif
+								.endif
+							.endif
+						.endif
+					.endif
+				.endif
+			.endif
+		.endif
+		InsertLastProjectMenuList
+		call SaveProjectsList
+		ret
+	.endp
+
+
+	.proc SaveProjectsList
+		local _f:QWORD
+		local _indx:qword
+		local i,ErrorNumber
+		invoke fopen,rv(g_build_filename,firstworkingdir,_PROJECT_FileName,0),"w"
+		mov _f,rax
+		.if _f==0
+			invoke __errno_location
+			mov eax, dword ptr [rax]      
+			mov ErrorNumber, eax     
+			invoke strerror, ErrorNumber           
+			invoke printf, "Fail to Save Projects List {%s}. Error %d: %s\n",_PROJECT_FileName, ErrorNumber, rax
+			mov rax,-1
+			ret
+		.endif
+			Save__Str List_Project
+			Save__Str List_Project1
+			Save__Str List_Project2
+			Save__Str List_Project3
+			Save__Str List_Project4
+			Save__Str List_Project5
+			Save__Str List_Project6
+			Save__Str List_Project7
+			Save__Str List_Project8
+			Save__Str List_Project9
+		fclose(_f)
+		xor rax,rax
+		ret		
+	.endp
+	.proc LoadProjectsList
+		local _f:QWORD
+		LOCAL LBuff[LBuff__Len]:BYTE
+		LOCAL indxBuff:qword
+		LOCAL indxList_Project:qword
+		local i,j 		,ErrorNumber
+		mov _f,0
+		invoke fopen,rv(g_build_filename,firstworkingdir,_PROJECT_FileName,0),"rb"
+		mov _f,rax
+		.if _f==0
+			invoke __errno_location
+			mov eax, dword ptr [rax]      
+			mov ErrorNumber, eax     
+			invoke strerror, ErrorNumber           
+			invoke printf, "Fail to Load Projects List {%s}. Error %d: %s\n",_PROJECT_FileName, ErrorNumber, rax
+			call SaveProjectsList
+			mov rax,-1
+			ret
+		.endif
+		LEA RAX,List_Project
+		MOV indxList_Project,RAX
+		MOV j,0
+		.WHILE (j < 10)
+			LEA RAX,LBuff
+			MOV indxBuff,RAX
+			MOV i,0
+			.WHILE (i < LBuff__Len - 1)
+				fgetc(_f)
+				.IF (al == 0 || al == -1);EOF
+					MOV RSI,indxBuff
+					MOV BYTE PTR [RSI],0
+					.BREAK
+				.ENDIF
+				MOV RSI,indxBuff
+				MOV BYTE PTR [RSI],AL
+				INC indxBuff
+				INC i
+			.ENDW
+			.IF i
+				strdup(addr LBuff)
+			.ELSE
+				LEA RAX,_NullStr
+			.ENDIF
+			MOV RSI,indxList_Project
+			MOV QWORD PTR [RSI],RAX
+			INC j
+			ADD indxList_Project,8
+		.ENDW
+		fclose(_f)
+		xor rax,rax
+		ret
+	.endp
+
+
 	.proc Projects_Init_Project	
 		.ifline	Current_Prj_Name		,g_free,Current_Prj_Name
 		.ifline	Current_Prj_FileName	,g_free,Current_Prj_FileName
@@ -146,7 +384,8 @@ OProject ENDS
 	                   
 	.endp	 
 	.proc Projects_Save_Last_Project	 
-	   	invoke Settings_InsertInProjectList,rv(g_build_filename,Current_Prj_Path,Current_Prj_FileName,0)   	
+	   	;invoke Settings_InsertInProjectList	,rv(g_build_filename,Current_Prj_Path,Current_Prj_FileName,0)   
+	   	invoke InsertInProjectList			,rv(g_build_filename,Current_Prj_Path,Current_Prj_FileName,0)   
 		RET
 	.endp	 
 
@@ -210,7 +449,7 @@ OProject ENDS
 			.endif	
 			call Projects_Save_Current_Project
 			invoke g_chdir,Current_Prj_Path
-	    		invoke g_key_file_free,lKeyProject
+	    	invoke g_key_file_free,lKeyProject
 		.else
 		    lea r12,_err
 		    mov r12,[r12]
@@ -271,8 +510,8 @@ OProject ENDS
 	.endp	 
 	
 	.proc Projects_Load_Last_Project	 
-		.if Settings_Last_Project
-			invoke Projects_Load_Project,Settings_Last_Project
+		.if List_Project
+			invoke Projects_Load_Project,List_Project
 		.endif
 	.endp	 
 	.proc Projects_Save_Current_Project_Files_Content	,	shift_:gboolean
@@ -353,13 +592,14 @@ OProject ENDS
     	 mov rax,lfiles
 		 mov rax,gpointer ptr [rax]
 		 .if rax
-			Helpers_SaveKeyString_RAX [rax].OFile._Name 					,lKeyProject ,[rax].OFile.FileName,"Name",[rax].OFile._Name
+			Helpers_SaveKeyString_RAX [rax].OFile._Name 				,lKeyProject ,[rax].OFile.FileName,"Name",[rax].OFile._Name
 			Helpers_SaveKeyString_RAX [rax].OFile.Description 			,lKeyProject ,[rax].OFile.FileName,"Description",[rax].OFile.Description
 			Helpers_SaveKeyString_RAX [rax].OFile.ProgrammingLanguage 	,lKeyProject ,[rax].OFile.FileName,"ProgrammingLanguage",[rax].OFile.ProgrammingLanguage
 			Helpers_SaveKeyString_RAX [rax].OFile.StyleScheme 			,lKeyProject ,[rax].OFile.FileName,"StyleScheme",[rax].OFile.StyleScheme
 			Helpers_SaveKeyString_RAX [rax].OFile.icon 					,lKeyProject ,[rax].OFile.FileName,"icon",[rax].OFile.icon
 			Helpers_SaveKeyString_RAX [rax].OFile.Dir 					,lKeyProject ,[rax].OFile.FileName,"Dir",[rax].OFile.Dir
 			Helpers_SaveKeyString_RAX [rax].OFile.Content 				,lKeyProject ,[rax].OFile.FileName,"Content",[rax].OFile.Content
+			Helpers_SaveKeyString_RAX [rax].OFile.LangID 				,lKeyProject ,[rax].OFile.FileName,"LangID",[rax].OFile.LangID
 			add lfiles,sizeof gpointer    			
 			jmp @B
 		 .endif       		
@@ -415,13 +655,12 @@ OProject ENDS
 					.endif
 	 				mov rax,lofile
 	 				.if [rax].OFile.buffer
-						invoke g_clear_object,[rax].OFile.buffer
-	 				.endif
-								  
+	 					lea rax,[rax].OFile.buffer
+						invoke g_clear_object,rax 
+	 				.endif								  
 					invoke g_free,lofile
 					invoke g_free,lfname
-					;invoke g_free,lfilename	; free with  g_strfreev,Current_Prj_Files
-					
+					;invoke g_free,lfilename	; free with  g_strfreev,Current_Prj_Files					
 					add lfiles,sizeof gpointer    			
 					jmp @B
 				.endif 

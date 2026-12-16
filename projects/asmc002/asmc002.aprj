@@ -14,7 +14,6 @@ Description=Main source file in project
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asmfileicon
-Content=
 
 [class.asm]
 Name=class
@@ -22,7 +21,6 @@ Description=class
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asmfileicon
-Content=PÇã
 
 [class.inc]
 Name=class
@@ -30,4 +28,3 @@ Description=class
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=incfileicon
-Content=Âs

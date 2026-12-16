@@ -71,14 +71,31 @@ menu_settings_highlight gpointer 0
 		mov menu_Settings_WordWrap	,rv(gtk_builder_get_object					,GGtkBuilder,str$("menu_Settings_WordWrap"))
 		mov menu_settings_highlight	,rv(gtk_builder_get_object					,GGtkBuilder,str$("menu_settings_highlight"))
 
-		Helpers_signal_connect_data	"WMn_NewFile"	,"activate",On_WMn_NewFile_Clicked
+		;Helpers_signal_connect_data	"WMn_NewFile"	,"activate",On_WMn_NewFile_Clicked
 
-		invoke Helpers_GtkImage_From_File,GGtkBuilder	,"W_ICON_Assemble"		,"Assemble.png"
-		invoke Helpers_GtkImage_From_File,GGtkBuilder	,"W_ICON_Build"			,"Build2.png"
-		invoke Helpers_GtkImage_From_File,GGtkBuilder	,"W_ICON_Pre_Assemble"	,"PreAssemble.png"
-		invoke Helpers_GtkImage_From_File,GGtkBuilder	,"W_ICON_Save"			,"save.png"
-		invoke Helpers_GtkImage_From_File,GGtkBuilder	,"W_ICON_Save_All"		,"saveall.png"
-		
+
+		IncIconBingtk_image			assembly,"W_ICON_Assemble"
+		IncIconBingtk_image			link	,"W_ICON_Build"
+		IncIconBingtk_image			pre		,"W_ICON_Pre_Assemble"
+			
+		IncIconBingtk_image			save	,"W_ICON_Save"
+		IncIconBingtk_image			saveall	,"W_ICON_Save_All"
+
+		IncIconBingtk_tool_button	file	,"WMnTBNewFile"
+		IncIconBingtk_tool_button	copy	,"WMnTBCopy"
+		IncIconBingtk_tool_button	cut		,"WMnTBCut"
+		IncIconBingtk_tool_button	run		,"WMnTBRun"
+		IncIconBingtk_tool_button	stop	,"WMnTBStopRun"
+		IncIconBingtk_tool_button	undo	,"WMnTBUndo"
+		IncIconBingtk_tool_button	paste	,"WMnTBPaste"
+		IncIconBingtk_tool_button	redo	,"WMnTBRedo"	
+		IncIconBingtk_tool_button	delete	,"WMnTBDelete"
+		IncIconBingtk_tool_button	find	,"WMnTBFind"
+		IncIconBingtk_tool_button	indent	,"WMnTBIndent"
+		IncIconBingtk_tool_button	open	,"WMnTBOpenFile"
+		IncIconBingtk_tool_button	outdent	,"WMnTBUnindent"
+		IncIconBingtk_tool_button	replace	,"WMnTBReplace"
+
 		;********************************************************
 
   		Helpers_signal_connect_data	"WMnTBUndo"			,"clicked"		,On_WMnTBUndo_activate
@@ -89,7 +106,7 @@ menu_settings_highlight gpointer 0
  		Helpers_signal_connect_data	"WMnTBAssemble"		,"clicked"		,assemble_current_project
  		Helpers_signal_connect_data	"WMnTBPreAssemble"	,"clicked"		,preassemble_current_project
  		
- 		Helpers_signal_connect_data	"WMnSave"			,"activate"			,Notebook_Save_Current_Tab
+ 		;Helpers_signal_connect_data	"WMnSave"			,"activate"			,Notebook_Save_Current_Tab
  		
  		Helpers_signal_connect_data	"WMnProjectOption"	,"activate"			,dialog_project_option
  		Helpers_signal_connect_data	"WMnPFromTemplate"	,"activate"		,MainWindow_callback_New_Project_From_Template
@@ -97,7 +114,7 @@ menu_settings_highlight gpointer 0
  		Helpers_signal_connect_data	"WMnOpenProject"	,"activate"			,MainWindow_callback_Open_Project
  		Helpers_signal_connect_data	"WMnMakeTemplate"	,"activate"		,MainWindow_callback_Save_Project_As_Template
 
- 		Helpers_signal_connect_data	"WMnQuit"			,"activate"			,MainWindow_callback_wQuit
+ 		;Helpers_signal_connect_data	"WMnQuit"			,"activate"			,MainWindow_callback_wQuit
  		Helpers_signal_connect_data	"WMnEmptyProject"	,"activate"			,MainWindow_CallBack_New_Empty_Project
  		Helpers_signal_connect_data	"WPaned1"			,"size-allocate"		,OnPaned1sizeallocate
  		Helpers_signal_connect_data	"WPaned2"			,"size-allocate"		,OnPaned2sizeallocate
@@ -118,24 +135,24 @@ menu_settings_highlight gpointer 0
 
  		
 
-		Helpers_signal_connect_data	"WMnOpenFile"	,"activate",On_WMnOpenFile_Clicked
-		Helpers_signal_connect_data	"WMnSaveAs"	,"activate",On_WMnSaveAs_Clicked
-		Helpers_signal_connect_data	"WMnSaveAll"	,"activate",Notebook_Save_All_Tab
-		Helpers_signal_connect_data	"WMnCut"	,"activate",On_WMnTBCut_Clicked
-		Helpers_signal_connect_data	"WMnCopy"	,"activate",On_WMnTBCopy_Clicked
-		Helpers_signal_connect_data	"WMnPaste"	,"activate",On_WMnTBPaste_Clicked
-		Helpers_signal_connect_data	"WMnDelete"	,"activate",On_WMnTBDelete_Clicked
-		Helpers_signal_connect_data	"WMnFind"	,"activate",On_WMnFind_Clicked
-		Helpers_signal_connect_data	"WMnFindAndReplace"	,"activate",On_WMnFindAndReplace_Clicked
-		Helpers_signal_connect_data	"WMnSellectAll"	,"activate",On_WMnSellectAll_Clicked
+		;Helpers_signal_connect_data	"WMnOpenFile"	,"activate",On_WMnOpenFile_Clicked
+		;Helpers_signal_connect_data	"WMnSaveAs"	,"activate",On_WMnSaveAs_Clicked
+		;Helpers_signal_connect_data	"WMnSaveAll"	,"activate",Notebook_Save_All_Tab
+		;Helpers_signal_connect_data	"WMnCut"	,"activate",On_WMnTBCut_Clicked
+		;Helpers_signal_connect_data	"WMnCopy"	,"activate",On_WMnTBCopy_Clicked
+		;Helpers_signal_connect_data	"WMnPaste"	,"activate",On_WMnTBPaste_Clicked
+		;Helpers_signal_connect_data	"WMnDelete"	,"activate",On_WMnTBDelete_Clicked
+		;Helpers_signal_connect_data	"WMnFind"	,"activate",On_WMnFind_Clicked
+		;Helpers_signal_connect_data	"WMnFindAndReplace"	,"activate",On_WMnFindAndReplace_Clicked
+		;Helpers_signal_connect_data	"WMnSellectAll"	,"activate",On_WMnSellectAll_Clicked
  
 
-		Helpers_signal_connect_data	"WMnAssemble"	,"activate",assemble_current_project
-		Helpers_signal_connect_data	"WMnBuild"	,"activate",build_toolbar;On_WMnBuild_Clicked
-		Helpers_signal_connect_data	"WMnRun"	,"activate",run_toolbar;On_WMnRun_Clicked
-		Helpers_signal_connect_data	"WMnDoAll"	,"activate",run_toolbar;On_WMnDoAll_Clicked
+		;Helpers_signal_connect_data	"WMnAssemble"	,"activate",assemble_current_project
+		;Helpers_signal_connect_data	"WMnBuild"	,"activate",build_toolbar;On_WMnBuild_Clicked
+		;Helpers_signal_connect_data	"WMnRun"	,"activate",run_toolbar;On_WMnRun_Clicked
+		;Helpers_signal_connect_data	"WMnDoAll"	,"activate",run_toolbar;On_WMnDoAll_Clicked
 		
-		Helpers_signal_connect_data	"WMnLink"	,"activate",On_WMnLink_Clicked
+		;Helpers_signal_connect_data	"WMnLink"	,"activate",On_WMnLink_Clicked
 		Helpers_signal_connect_data	"WMnSetting"	,"activate",On_WMnSetting_Clicked
 		Helpers_signal_connect_data	"WMnAbout"	,"activate",On_WMnAbout_Clicked
 
@@ -160,22 +177,19 @@ menu_settings_highlight gpointer 0
 
   		 gtk_menu_item_new_with_label proto :vararg
 
-		 .data
-		 	Menu_Last_Project	dq	0
-		 .code
- 
- 		 	.if Settings_Last_Project
-			       mov  Menu_Last_Project ,rv( gtk_menu_item_new_with_label ,Settings_Last_Project );
-				invoke gtk_container_add,rv(gtk_builder_get_object,GGtkBuilder,"WMnOpenProjectsubmenu"), Menu_Last_Project	 
-		 		invoke g_signal_connect_data,  Menu_Last_Project,"activate",addr MainWindow_callback_Open_Project_From_List,Settings_Last_Project,0,0         
-		 	.endif		 
-
- 
- 		LastProjectMenuList
+			; mov rax,List_Project
+		 	;.if  byte ptr [rax]
+			;    mov  Menu_List_Project ,rv( gtk_menu_item_new_with_label ,List_Project );
+			;	invoke gtk_container_add,rv(gtk_builder_get_object,GGtkBuilder,"WMnOpenProjectsubmenu"), Menu_List_Project	 
+		 	;	invoke g_signal_connect_data,  Menu_List_Project,"activate",addr MainWindow_callback_Open_Project_From_List,ADDR List_Project,0,0         
+		 	;.endif		 
+ 		InsertLastProjectMenuList
+ 		
 		m2m	vte_background.red		,Settings_VTE_BG_red
 		m2m	vte_background.green	,Settings_VTE_BG_green
 		m2m	vte_background.blue		,Settings_VTE_BG_blue
-		m2m	vte_background.alpha	,FP8(1.0); Settings_VTE_BG_alpha
+		m2m	vte_background.alpha	,Settings_VTE_BG_alpha;FP8(1.0);
+		
 		
 		m2m	vte_color_cursor.red	,Settings_VTE_cursor_red
 		m2m	vte_color_cursor.green	,Settings_VTE_cursor_green

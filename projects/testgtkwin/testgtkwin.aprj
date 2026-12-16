@@ -15,6 +15,7 @@ Description=main
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asmfileicon
+Content=Š. 
 
 [main.inc]
 Name=main

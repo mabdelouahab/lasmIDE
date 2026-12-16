@@ -1,6 +1,7 @@
 	IFDEF __Development_Phase
 		OPTION PROC:PUBLIC
 	ENDIF
+ 
 	IF 		@Platform EQ 1	;	Win64
 		echo --Windows64: Lasm
 		option win64:1
@@ -14,8 +15,13 @@
 	ENDIF
 	OPTION LITERALS:ON
 	OPTION DOTNAME 
+	IFNDEF _NullStr
+	.DATA
+		_NullStr	db	0
+	.CODE
+	ENDIF
 
-	include		./include/invoke.inc
+	;include		./include/invoke.inc
 	include		./include/try.inc
 	include		./muasm/mmacros.inc
 	include 	./muasm/libc.inc
@@ -99,7 +105,9 @@
 
 .CODE
 	.proc gInit 
-
+		local _f:QWORD
+		local p_input:gpointer
+		local sz_input:dword
 		local _err:gpointer
 		mov _err,0
  
@@ -119,8 +127,10 @@
 			mov IconsPath,rv(g_build_filename,firstworkingdir,IconsPathStr,0)
 			mov TemplatesPath,rv(g_build_filename,firstworkingdir,TemplatesPathStr,0)
 		.endif
- 
-		invoke Settings_Load   ;Settings_Save     
+		;invoke Settings_Load   ;Settings_Save   
+		call InitFileTypeList
+		call _Load_Setting  
+		call LoadProjectsList
 		invoke Icons_Init
 		.if WNotebook==0 
 			mov WNotebook ,rv( gtk_notebook_new)
@@ -145,8 +155,26 @@
 			mov GGtkSourceStyleSchemeManager,rv(gtk_source_style_scheme_manager_new)
 			invoke  gtk_source_style_scheme_manager_append_search_path,GGtkSourceStyleSchemeManager, LangPath
 		.endif
+
+		mov _err,0
+		invoke g_file_get_contents,"./langs/assembly.fldn",addr p_input,addr sz_input,addr _err	
+		.if _err
+			mov rax,_err
+			assume rax:GError
+			invoke g_printf,CStr("%s",10),[rax].message
+			assume rax:nothing
+			invoke g_error_free,_err
+		.else
+			invoke Build_FoldList,p_input
+			mov _FoldList,rax
+			g_free(p_input)
+		.endif
 		ret
 	.endp
+	.proc gDestroy
+		call DestroyFileTypeList
+	.endp
+
 	
 .DATA
 	clear_project_tree_view_iter    GtkTreeIter <>

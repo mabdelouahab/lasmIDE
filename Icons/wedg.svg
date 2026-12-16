@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 64 64"
+   width="64"
+   height="64"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="wedg.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="12.515625"
+     inkscape:cx="32"
+     inkscape:cy="31.041199"
+     inkscape:window-width="1920"
+     inkscape:window-height="1003"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg1" />
+  <text
+     x="48.907738"
+     y="20.536034"
+     font-family="monospace"
+     font-size="35.9419px"
+     font-weight="bold"
+     fill="#134d3c"
+     text-anchor="middle"
+     dominant-baseline="central"
+     id="text1"
+     transform="scale(0.66609333,1.5012911)"
+     style="stroke-width:1.43768;-inkscape-font-specification:'monospace, @wght=700';font-family:monospace;font-weight:normal;font-style:normal;font-stretch:normal;font-variant:normal;font-variation-settings:'wght' 700;font-size:35.9419px;font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;dominant-baseline:central;text-anchor:middle;fill:#1a73e8">Wedg</text>
+  <rect
+     x="1.2670032"
+     y="2.1246812"
+     width="61.465992"
+     height="59.351139"
+     rx="5.9483218"
+     ry="11.128338"
+     fill="none"
+     stroke="#134d3c"
+     stroke-width="2.034"
+     id="rect1" />
+</svg>

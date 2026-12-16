@@ -1,0 +1,17 @@
+S|DOTENDIF|^\s*\K\.if\b
+E|DOTENDIF|^\s*\K\.endif\b
+S|ENDIF|^\s*\Kif(?:e|b|nb|def|ndef|idn|idni|dif|difi)?\b
+E|ENDIF|^\s*\Kendif\b
+S|DOTENDW|^\s*\K\.while\b
+E|DOTENDW|^\s*\K\.endw\b
+S|DOTUNTIL|^\s*\K\.repeat\b
+E|DOTUNTIL|^\s*\K\.until(?:cxz)?\b
+S|DOTENDP|^\s*\K\.proc\b
+E|DOTENDP|^\s*\K\.endp\b
+S|ENDM|^\s*\K(?:while|repeat|for|forc|irp|irpc)\b
+S|ENDM|^\s*\S+\s+\Kmacro\b
+E|ENDM|^\s*\Kendm\b
+S|ENDP|^\s*\S+\s+\Kproc\b
+E|ENDP|^\s*\S+\s+\Kendp\b
+S|ENDS|^\s*\S+\s+\K(?:struct|union|segment)\b
+E|ENDS|^\s*\S+\s+\Kends\b

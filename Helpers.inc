@@ -11,14 +11,24 @@
 			lea rax,@szError
 		.EndP
 	ENDIF
+    .proc folder_exists , __path:gpointer
+		g_file_test(__path, G_FILE_TEST_IS_DIR)
+	.endp
+
 	.proc Helpers_Load_Pixbuf_From_File ,_lfile:gpointer
 		local lpixbuf:gpointer
 		local lFullPName:gpointer		
+		local gerr:gpointer		
 	.shadow
+		mov gerr,0
+		mov lpixbuf,0
 		mov lFullPName,rv(g_build_filename,IconsPath,_lfile,0)
-		mov lpixbuf,rv(gdk_pixbuf_new_from_file,lFullPName, 0)
-		mov lpixbuf,rv ( gdk_pixbuf_add_alpha,lpixbuf,255,255,255,255)
-		mov lpixbuf,rv ( gdk_pixbuf_scale_simple,lpixbuf,Settings_Icon_Width,Settings_Icon_Height,GDK_INTERP_BILINEAR)
+		mov lpixbuf,rv(gdk_pixbuf_new_from_file,lFullPName, addr gerr)
+		.if gerr==0
+			mov lpixbuf,rv ( gdk_pixbuf_add_alpha,lpixbuf,255,255,255,255)
+			mov lpixbuf,rv ( gdk_pixbuf_scale_simple,lpixbuf,Settings_Icon_Width,Settings_Icon_Height,GDK_INTERP_BILINEAR)
+		.endif
+		
 		invoke g_free,lFullPName
 		mov rax,lpixbuf
 		ret
@@ -55,6 +65,27 @@
 		ret
     .endp
 
+	IncLangBinAssembly MACRO lfilen
+	local lfilentmp
+	.const
+		%	L&lfilentmp& label qword
+		%	incbin <./langs/&lfilen&>
+		%	L&lfilentmp&_sz equ $-L&lfilentmp&
+	.data
+			lfilentmp	gpointer	0
+	.code
+		%	mov lfilentmp,rv(g_build_filename,LangPath,"&lfilen&",0)
+		mov _err,0
+		g_file_set_contents(lfilentmp,addr L&lfilentmp&	,L&lfilentmp&_sz, 0)
+		.if _err
+			mov rax,_err
+			assume rax:GError
+				invoke g_printf,CStr("%s\n",10),[rax].message
+			assume rax:nothing
+			invoke g_error_free,_err	
+		.endif
+		invoke g_free,lfilentmp
+	ENDM
     Helpers_rv_rcx macro fn_,arg_:vararg
     	IFNDEF RCX_PushV
     		.DATA
@@ -161,7 +192,18 @@
    	.endif
     endm
  	Helpers_signal_connect_data  macro wedg_,Event_,CallB__
- 		invoke g_signal_connect_data,   rv(gtk_builder_get_object,GGtkBuilder,wedg_),Event_,addr CallB__,0,0,0         
+ 		.if	rv(gtk_builder_get_object,GGtkBuilder,wedg_)
+ 			invoke g_signal_connect_data,  rax ,Event_,addr CallB__,0,0,0
+ 		.else
+ 			printf("g_signal_connect_data {%s}\n",wedg_)
+ 		.endif       
+ 	endm
+	Helpers_signal_connect_dataEx  macro _Builder,wedg_,Event_,CallB__
+ 		.if	rv(gtk_builder_get_object,_Builder,wedg_)
+ 			invoke g_signal_connect_data,  rax ,Event_,addr CallB__,0,0,0
+ 		.else
+ 			printf("g_signal_connect_data {%s}\n",wedg_)
+ 		.endif       
  	endm
 	
 

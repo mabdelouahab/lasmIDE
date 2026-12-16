@@ -78,6 +78,7 @@ IFNDEF ___glib___
 	include g_spawn.inc
 	include g_main.inc
 	include g_thread.inc
+	include gregex.inc
 
  	include gutils.inc
 

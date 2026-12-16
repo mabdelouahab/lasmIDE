@@ -27,6 +27,11 @@
         local ltmpfilename:gpointer
         local ltmppath:gpointer
 	.shadow                      
+		mov RAX,filename
+		.if rax
+			mov rax,[rax]
+			mov filename,rax
+		.endif
 			.if Current_Project.Path
 				mov ltmpfilename,rv( g_path_get_basename,filename)
 				mov ltmppath,rv(g_path_get_dirname,filename)

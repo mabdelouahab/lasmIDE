@@ -237,7 +237,7 @@
  	IF 	@Platform EQ 3	;	ELF64
      	invoke g_signal_handler_disconnect,WTerminal,build_handler_id
    	ENDIF	
- 			Terminal_Print "... build_Exited"
+ 			;Terminal_Print "... build_Exited"
  		.if _status==0
  			Terminal_Print "... SUCCESS"
 			.if build_run

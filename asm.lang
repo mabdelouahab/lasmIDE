@@ -7,6 +7,10 @@
 		<start-regex>;</start-regex>
 	</line-comment>
 
+<context id="masm-block-comment" style-ref="comment" class="comment" class-disabled="no-spell-check">
+      <start case-sensitive="false">^[ \t]*COMMENT\s+(\S)</start>
+      <end>\%{1@start}</end>
+    </context>
 	<block-comment _name = "Block Comment" style = "Comment">
 		<start-regex>/\*</start-regex>
         	<end-regex>\*/</end-regex>

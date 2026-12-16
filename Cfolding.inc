@@ -1,6 +1,7 @@
 .data
 	folding_tmp___xml_tag 	db 	256	dup(0)
 .code
+hghgjh
 	;	For C and C++
 	.proc SlashAsterisk ,   _str:qword  
 	.shadow
@@ -57,138 +58,81 @@
 				jmp @B
 		.endif
 	.endp
-	.proc folding_Left_Curly_Bracket_Exist ,  _str:qword 
-	.shadow 		    
+	;	Scans one line and counts the braces that are NOT matched inside that line
+	;	(strings, '...' and comments are skipped).
+	;	returns: low 32 bits = unmatched "{"   high 32 bits = unmatched "}"
+	.proc folding_Curly_Scan ,  _str:qword
+		local nopen:dword
+		local nclose:dword
+	.shadow
+		mov nopen,0
+		mov nclose,0
 		mov rax,_str
-		folding_Left_Curly_Bracket_Exist_Start:
-		@@:
-			.if  byte ptr [rax] == 0ah || byte ptr [rax] == 0dh || byte ptr [rax] == 0  
-				xor rax , rax
-				ret
+	folding_Curly_Scan_Loop:
+		.if byte ptr [rax] == 0ah || byte ptr [rax] == 0dh || byte ptr [rax] == 0
+			jmp folding_Curly_Scan_Done
+		.endif
+		.if byte ptr [rax] == "/" && byte ptr [rax+1] == "/"
+			jmp folding_Curly_Scan_Done
+		.endif
+		.if byte ptr [rax] == "/" && byte ptr [rax+1] == "*"
+			.if rv(SlashAsterisk,rax)==0
+				jmp folding_Curly_Scan_Done
 			.endif
-			.if byte ptr [rax] == "/" && byte ptr [rax+1] == "/"   
-				xor rax , rax
-				ret
+			jmp folding_Curly_Scan_Loop
+		.endif
+		.if byte ptr [rax] == '"'
+			.if rv(DoubleQuote,rax)==0
+				jmp folding_Curly_Scan_Done
 			.endif
-			.if byte ptr [rax] == "/" && byte ptr [rax+1] == "*"
-				.if rv(SlashAsterisk,rax)==0
-					ret
-				.else
-					jmp @B
-				.endif
+			jmp folding_Curly_Scan_Loop
+		.endif
+		.if byte ptr [rax] == "'"
+			.if rv(SingleQuote,rax)==0
+				jmp folding_Curly_Scan_Done
 			.endif
-			.if byte ptr [rax] == '"'
-				.if rv(DoubleQuote,rax)==0
-					ret
-				.else
-					jmp @B
-				.endif
+			jmp folding_Curly_Scan_Loop
+		.endif
+		.if byte ptr [rax] == "{"
+			inc nopen
+		.elseif byte ptr [rax] == "}"
+			.if nopen == 0
+				inc nclose
+			.else
+				dec nopen
 			.endif
-			.if byte ptr [rax] == "'"
-				.if rv(SingleQuote,rax)==0
-					ret
-				.else
-					jmp @B
-				.endif
-			.endif
-			.if byte ptr [rax] == "{" 
-				inc rax
-				jmp @F				
-			.endif
-			inc rax
-			jmp @B
-
-		@@:		
-			.if  byte ptr [rax] == 0ah || byte ptr [rax] == 0dh || byte ptr [rax] == 0  
-				mov rax,TRUE
-				ret
-			.endif
-			.if byte ptr [rax] == "/" && byte ptr [rax+1] == "/"   
-				mov rax,TRUE
-				ret
-			.endif
-			.if byte ptr [rax] == "/" && byte ptr [rax+1] == "*"
-				.if rv(SlashAsterisk,rax)==0
-					mov rax,TRUE
-					ret
-				.else
-					jmp @B
-				.endif
-			.endif
-			.if byte ptr [rax] == '"'
-				.if rv(DoubleQuote,rax)==0
-					mov rax,TRUE
-					ret
-				.else
-					jmp @B
-				.endif
-			.endif
-			.if byte ptr [rax] == "'"
-				.if rv(SingleQuote,rax)==0
-					mov rax,TRUE
-					ret
-				.else
-					jmp @B
-				.endif
-			.endif
-			.if byte ptr [rax] == "}" 
-				inc rax
-				jmp folding_Left_Curly_Bracket_Exist_Start			
-			.endif
-			.if byte ptr [rax] == "{" 
-				;inc rax
-				.if rv(folding_Left_Curly_Bracket_Exist,rax)
-					ret
-				.endif
-				jmp @B
-			.endif		
-			inc rax
-			jmp @B			
+		.endif
+		inc rax
+		jmp folding_Curly_Scan_Loop
+	folding_Curly_Scan_Done:
+		mov eax,nclose
+		shl rax,32
+		mov ecx,nopen
+		or rax,rcx
+		ret
 	.endp
+	;	TRUE if the line opens a block that stays open ("{" without its "}")
+	.proc folding_Left_Curly_Bracket_Exist ,  _str:qword 
+	.shadow
+		invoke folding_Curly_Scan,_str
+		.if eax != 0
+			mov rax,TRUE
+		.else
+			xor eax,eax
+		.endif
+		ret
+	.endp
+	;	TRUE if the line closes a block opened on a previous line ("}" without its "{")
 	.proc folding_Right_Curly_Bracket_Exist,  _str:qword  
 	.shadow
-		mov rax,_str
-		folding_Right_Curly_Bracket_Exist_Start:
-		@@:
-			.if  byte ptr [rax] == 0ah || byte ptr [rax] == 0dh || byte ptr [rax] == 0  || byte ptr [rax] == "/" && byte ptr [rax+1] == "/"   
-				xor rax , rax
-				ret
-			.endif
-			.if byte ptr [rax] == "/" && byte ptr [rax+1] == "*"
-				.if rv(SlashAsterisk,rax)==0
-					ret
-				.else
-					jmp @B
-				.endif
-			.endif
-			.if byte ptr [rax] == '"'
-				.if rv(DoubleQuote,rax)==0
-					ret
-				.else
-					jmp @B
-				.endif
-			.endif
-			.if byte ptr [rax] == "'"
-				.if rv(SingleQuote,rax)==0
-					ret
-				.else
-					jmp @B
-				.endif
-			.endif
-			.if byte ptr [rax] == "{" 
-				;inc rax
-				.if rv(folding_Left_Curly_Bracket_Exist,rax)
-					xor rax,rax
-					ret
-				.endif
-				jmp @B
-			.endif
-			.if byte ptr [rax] == "}" 
-				mov rax,TRUE
-				ret
-			.endif
-			inc rax
-			jmp @B
+		invoke folding_Curly_Scan,_str
+		shr rax,32
+		.if eax != 0
+			mov rax,TRUE
+		.else
+			xor eax,eax
+		.endif
+		ret
 	.endp
 	.proc folding_xml_Get_Start_Tag ,  _str:qword 
 	.shadow

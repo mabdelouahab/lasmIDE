@@ -14,6 +14,7 @@ Description=Main source file in project
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asmfileicon
+Content=
 
 [main.inc]
 Description=Main include file in project

@@ -15,6 +15,16 @@ memset PROTO :vararg
 memcpy PROTO :vararg
 __errno_location PROTO 
 __h_errno_location PROTO
+fopen			PROTO	:VARARG;:PTR,	:PTR
+fclose			PROTO	:VARARG;:PTR
+strlen 			PROTO	:VARARG;:PTR
+fread			PROTO  	:VARARG;:PTR, :DWORD, :DWORD, :PTR
+fwrite			PROTO  	:VARARG;:PTR, :DWORD, :DWORD, :PTR
+fgetc			PROTO	:VARARG;:PTR
+strdup			PROTO	:VARARG;:PTR
+_errno 			PROTO	:VARARG
+strerror		PROTO	:VARARG
+g_error_free	PROTO	:VARARG	
 
 
 CLOCK_REALTIME	= 0

@@ -8,9 +8,12 @@
 <color name="green" value="#0e930e"/>
 <color name="pale-brown" value="#bdae9d"/>
 <color name="greyish-pink" value="#c5656b"/>
+<color name="warm-brown" value="#8B5A2B"/>
+<color name="bright-green" value="#26b800"/>
+<color name="white" value="#ffffff"/>
 <!--
  Additional colors that don't belong to Espresso Libre to make the style
-       usable for gedit 
+       usable for gedit warm-brown
 -->
 
 

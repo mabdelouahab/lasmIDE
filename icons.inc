@@ -1,30 +1,47 @@
+
 .DATA
 
-	Icons_ASM_PixBuf	gpointer	0
-	Icons_INC_PixBuf	gpointer	0
+	;Icons_ASM_PixBuf	gpointer	0
+	;Icons_INC_PixBuf	gpointer	0
 	Icons_C_PixBuf		gpointer	0
 	Icons_H_PixBuf		gpointer	0
 	Icons_XML_PixBuf	gpointer	0
-	Icons_WIDG_PixBuf	gpointer	0
+	;Icons_WIDG_PixBuf	gpointer	0
 	Icons_TXT_PixBuf	gpointer	0
 	Icons_RC_PixBuf		gpointer	0
 	Icons_ANY_PixBuf	gpointer	0
 	Icons_FLDRO_PixBuf	gpointer	0
 	Icons_FLDRC_PixBuf	gpointer	0
-	Icons_PRJ_PixBuf	gpointer	0
+	;Icons_PRJ_PixBuf	gpointer	0
 	
 .CODE	
+		
+IncIconBinPixBuf MACRO iconn,Icons_
+.const
+	%	L&iconn& label qword
+	%	incbin <./Icons/&iconn&.svg>
+	%	L&iconn&_sz equ $-L&iconn&
+.data
+		Icons_	gpointer	0
+.code
+% 	mov Icons_	,rv(Helpers_Load_Pixbuf_From_Data,addr L&iconn&	,L&iconn&_sz)	
+ENDM
 	.proc Icons_Init
- 		.if		Settings_Icons_ASM==0
- 			mov Icons_ASM_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr asmfileicon	,asmfileiconSZ)
-		.else
-			mov Icons_ASM_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_ASM)
-		.endif
- 		.if		Settings_Icons_INC==0
- 			mov Icons_INC_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr incfileicon	,incfileiconSZ)
-		.else
-			mov Icons_INC_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_INC)
-		.endif
+	IncIconBinPixBuf asm	,Icons_ASM_PixBuf
+	IncIconBinPixBuf inc	,Icons_INC_PixBuf
+	IncIconBinPixBuf wedg	,Icons_WIDG_PixBuf
+	IncIconBinPixBuf prj	,Icons_PRJ_PixBuf
+
+ 		;.if		Settings_Icons_ASM==0
+ 		;	mov Icons_ASM_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr asmfileicon	,asmfileiconSZ)
+		;.else
+		;	mov Icons_ASM_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_ASM)
+		;.endif
+ 		;.if		Settings_Icons_INC==0
+ 		;	mov Icons_INC_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr incfileicon	,incfileiconSZ)
+		;.else
+		;	mov Icons_INC_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_INC)
+		;.endif
  		.if		Settings_Icons_C==0
 			mov Icons_C_PixBuf		,rv(Helpers_Load_Pixbuf_From_Data,addr cfileicon	,cfileiconSZ)
 		.else
@@ -56,11 +73,11 @@
 		.else
 			mov Icons_ANY_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_ANY)
 		.endif
- 		.if		Settings_Icons_WIDG==0
-			mov Icons_WIDG_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr widgateicon	,widgateiconSZ)
-		.else
-			mov Icons_WIDG_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_WIDG)
- 		.endif
+ 	;	.if		Settings_Icons_WIDG==0
+	;		mov Icons_WIDG_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr widgateicon	,widgateiconSZ)
+	;	.else
+	;		mov Icons_WIDG_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_WIDG)
+ 	;	.endif
  		.if		Settings_Icons_FLDRO==0
 			mov Icons_FLDRO_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr folderopenedicon	,folderopenediconSZ)
 		.else
@@ -71,11 +88,64 @@
 		.else
 			mov Icons_FLDRC_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_FLDRC)
  		.endif
- 		.if		Settings_Icons_PRJ==0
-			mov Icons_PRJ_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr projecticon	,projecticonSZ)
-		.else
-			mov Icons_PRJ_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_PRJ)
- 		.endif
+ 	;	.if		Settings_Icons_PRJ==0
+	;		mov Icons_PRJ_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr projecticon	,projecticonSZ)
+	;	.else
+	;		mov Icons_PRJ_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_PRJ)
+ 	;	.endif
+ 		
+IncIconBin MACRO iconn,__object
+.const
+	%	L&iconn& label qword
+	%	incbin <./Icons/&iconn&.svg>
+	%	L&iconn&_sz equ $-L&iconn&
+.data
+	%	Icons_&iconn&_PixBuf	gpointer	0
+.code
+	% 	mov Icons_&iconn&_PixBuf,rv(Helpers_Load_Pixbuf_From_Data,addr L&iconn&	,L&iconn&_sz)
+	invoke gtk_builder_get_object	,GGtkBuilder,__object
+	%	invoke gtk_image_set_from_pixbuf,RAX,Icons_&iconn&_PixBuf
+ENDM
+G_TYPE_CHECK_INSTANCE_TYPE PROTO :vararg
+gtk_tool_button_set_icon_widget PROTO :vararg
+gtk_image_get_type	 PROTO :vararg
+g_type_check_instance_is_a  PROTO :vararg
+
+IncIconBingtk_image MACRO iconn,__object
+.const
+    %   L&iconn& label qword
+    %   incbin <./Icons/&iconn&.svg>
+    %   L&iconn&_sz equ $-L&iconn&
+.data
+    %   Icons_&iconn&_PixBuf gpointer 0
+.code
+    % mov Icons_&iconn&_PixBuf,rv(Helpers_Load_Pixbuf_From_Data,addr L&iconn&,L&iconn&_sz)
+    invoke gtk_builder_get_object,GGtkBuilder,__object
+    invoke gtk_image_set_from_pixbuf,rax,Icons_&iconn&_PixBuf
+ENDM
+IncIconBingtk_tool_button MACRO iconn,__object
+.const
+    %   L&iconn& label qword
+    %   incbin <./Icons/&iconn&.svg>
+    %   L&iconn&_sz equ $-L&iconn&
+.data
+    %   Icons_&iconn&_PixBuf gpointer 0
+    IFNDEF CurrentGtkObject
+    	CurrentGtkObject	gpointer 0
+    ENDIF
+.code
+    % mov Icons_&iconn&_PixBuf,rv(Helpers_Load_Pixbuf_From_Data,addr L&iconn&,L&iconn&_sz)
+    invoke gtk_builder_get_object,GGtkBuilder,__object
+	mov CurrentGtkObject,rax
+	invoke gtk_image_get_type
+    invoke g_type_check_instance_is_a,CurrentGtkObject,RAX
+    .if RAX
+        invoke gtk_image_set_from_pixbuf,CurrentGtkObject,Icons_&iconn&_PixBuf
+    .else
+        invoke gtk_image_new_from_pixbuf,Icons_&iconn&_PixBuf
+        invoke gtk_tool_button_set_icon_widget,CurrentGtkObject,RAX
+    .endif
+ENDM
 
 
 		ret

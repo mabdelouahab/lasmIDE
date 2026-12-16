@@ -88,7 +88,7 @@
  	gtk_text_iter_forward_search PROTO :VARARG 
  	gtk_text_iter_backward_search PROTO :VARARG 
  	gtk_text_iter_equal PROTO :VARARG 
- 	gtk_text_iter_compare PROTO :VARARG 
+ 	gtk_text_iter_compare proto (sdword) :ptr, :ptr;gtk_text_iter_compare PROTO :VARARG 
  	gtk_text_iter_in_range PROTO :VARARG 
  	gtk_text_iter_order PROTO :VARARG 
  	

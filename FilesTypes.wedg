@@ -1,15 +1,284 @@
 .DATA
 	WFileType			   	gpointer    0
-	EN_TypeName          		gpointer    0
-	EN_Extention        	    gpointer    0
-	CB_ProgLang          			gpointer    0
+	EN_TypeName          	gpointer    0
+	EN_Extention        	gpointer    0
+	CB_ProgLang          	gpointer    0
 	CB_StyleCh            	gpointer    0
-	CB_Icon	           	gpointer    0
+	CB_Icon	           		gpointer    0
 
 	BTN_OK          			gpointer    0
 	BTN_Cancel          		gpointer    0
+	;        ContentType_Linux		gpointer	0	;text/x-asm, text/plain, text/html, text/x-python, text/x-c, text/x-java-source, ...
+;		ContentType_Windows		gpointer	0
 
-.CODE
+
+.data
+    pFileTypeLst      	gpointer 0    
+    pFileTypeStrings   	gpointer 0      
+    pFoldingLst      	gpointer 0
+    
+	FileTypeFileName	EQU	"FileType.lst"
+	FILE_TYPESt	STRUCT
+		ID						gpointer	0	;assembly, c, cpp, xml, python ...
+		ProgrammingLanguage		gpointer	0	;assembly, c, cpp, xml, python ...
+		Extensions				gpointer	0	;asm, c, cpp, py, inc, txt, sh, bat, ...
+		StyleScheme				gpointer	0	;classic (Default), classic-dark, kate-dark, oblivion, solarized-dark, solarized-light ...
+		icon					gpointer	0	;Default=system icon
+		Pixbuf16				gpointer	0
+		Pixbuf24				gpointer	0
+		Pixbuf32				gpointer	0
+		pFoldingList			gpointer	0	;Liste from id={ Indent  ((Default);assembly, c, xml, basic, ...}
+		allow_mixed				byte		TRUE;Mixe Tab & Space in deeep line (Indent based)
+		tab_mode				BYTE		1	;	enum IndentTabMode_RefuseTab,IndentTabMode_AllowTabs,IndentTabMode_TabsOnly
+		skip_regex 				gpointer	0 ;	skip preprocessor line like "#region" "#define" "IFDEF"
+		cont_regex				gpointer	0 ;line continuation (line joining): like "\" in asm and c and py, "_" in vb
+	FILE_TYPESt	ENDS
+    DefaultContent label qword	
+  ;			"ID",0		,"ProgrammingLanguage",0	,"Extensions",0				,"StyleScheme",0	,"icon",0		,"pFoldingList",0	,allow_mixed,0	,tab_mode	,0				,"skip_regex",0		,"cont_regex",0	
+		db "ASM",0		,"assembly",0				,"asm|s",0					,"assembly",0		,"asm.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
+		db "INCASM",0	,"assembly",0				,"inc|wedg",0				,"assembly",0		,"inc.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
+		db "C",0		,"c",0						,"c|cpp|cxx|dic|h|hpp|hh",0	,"c",0				,"c.svg",0		,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,"X|SKIP|^\s*#",0	,"X|CONT|\\$",0	
+		db "PYTHON",0	,"python",0					,"py|pyc|pyo|pyd|whl",0		,"classic-dark",0	,"Default",0	,"Indent",0			,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
+	DefaultContent_sz equ $-DefaultContent
+
+   	  
+.code
+	NextString MACRO rg,i,FileSz
+	   .while byte ptr [rg] && i < FileSz
+		    inc rg
+		    inc i
+		.endw
+		.if i < FileSz
+		    inc rg
+		    inc i
+		.endif
+    EXITM <rg>
+   	ENDM
+	.proc	Load_Folding uses r12 rbx ,pszFldName:gpointer
+		local LFoldList:gpointer
+		local full_filename:gpointer
+		local pfname:gpointer
+		local _err:gpointer
+		local p_input:gpointer
+		.shadow
+		mov LFoldList,0
+		mov full_filename ,rv( g_strconcat,pszFldName, ".fldn", 0);
+		mov pfname,rv(g_build_filename,firstworkingdir,"langs",full_filename,0)
+		 mov _err,0
+		invoke g_file_get_contents,pfname,addr p_input,0,addr _err	
+		.if _err
+			mov rax,_err
+			assume rax:GError
+			invoke g_printf,CStr("%s {%s}",10),[rax].message,pszFldName
+			assume rax:nothing
+			invoke g_error_free,_err
+		.else
+			Build_FoldList proto pText:gpointer
+			invoke Build_FoldList,p_input
+			mov LFoldList,rax
+			g_free(p_input)
+		.endif
+		invoke g_free,full_filename
+		invoke g_free,pfname
+		mov rax,LFoldList
+	.endp
+	
+	.proc	Get_Folding uses r12 rbx ,pszFldName:gpointer
+		.shadow
+		invoke g_hash_table_lookup, pFoldingLst, pszFldName
+		.if !rax
+			Load_Folding(pszFldName)
+			mov r12,rax
+			invoke g_hash_table_insert, pFoldingLst,pszFldName, r12
+			mov rax,r12
+		.endif
+	.endp
+	.proc	Free_FileTypeLst uses r12 rbx , pItem:gpointer
+	.shadow
+		mov rbx, pItem
+		.if rbx
+			mov rcx, [rbx].FILE_TYPESt.Pixbuf16
+			.if rcx
+				invoke g_object_unref, rcx
+			.endif
+			mov rcx, [rbx].FILE_TYPESt.Pixbuf24
+			.if rcx
+				invoke g_object_unref, rcx
+			.endif
+			mov rcx, [rbx].FILE_TYPESt.Pixbuf32
+			.if rcx
+				invoke g_object_unref, rcx
+			.endif
+			 g_free(pItem)
+		.endif
+	.endp
+	
+	.proc	Load_FileType uses r12 rbx 
+		local result:gpointer
+		local pText:gpointer
+		local pTextSz:qword
+		local pfname:gpointer
+		local i:qword
+		
+	.shadow
+		mov pfname,rv(g_build_filename,firstworkingdir,FileTypeFileName,0)
+		mov result,0
+		invoke g_file_test,pfname,G_FILE_TEST_EXISTS
+		.if eax == FALSE
+			invoke g_file_set_contents,pfname,addr DefaultContent,DefaultContent_sz,0	
+		.endif
+		mov pText,0
+		invoke g_file_get_contents,pfname,addr pFileTypeStrings,addr pTextSz,0
+		.if eax && pTextSz
+			m2m pText,	pFileTypeStrings; to free lather
+			mov i,0
+			.while 1
+				mov rax,i
+				.break .if rax >= pTextSz
+				g_malloc0(sizeof FILE_TYPESt)
+				mov r15,pTextSz
+				mov r12,rax
+				mov rcx, pText
+				mov [r12].FILE_TYPESt.ID					,rcx
+				mov [r12].FILE_TYPESt.ProgrammingLanguage	,NextString(rcx,i,r15)
+				mov [r12].FILE_TYPESt.Extensions			,NextString(rcx,i,r15)
+				mov [r12].FILE_TYPESt.StyleScheme			,NextString(rcx,i,r15)
+				mov [r12].FILE_TYPESt.icon					,NextString(rcx,i,r15)
+				mov [r12].FILE_TYPESt.pFoldingList			,NextString(rcx,i,r15)
+				mov al,BYTE PTR [NextString(rcx,i,r15)]
+				mov [r12].FILE_TYPESt.allow_mixed			,al
+				mov al,BYTE PTR [NextString(rcx,i,r15)]
+				mov [r12].FILE_TYPESt.tab_mode				,al
+				mov [r12].FILE_TYPESt.skip_regex			,NextString(rcx,i,r15)
+				mov [r12].FILE_TYPESt.cont_regex			,NextString(rcx,i,r15)
+				mov pText,NextString(rcx,i,r15)
+				mov rax,[r12].FILE_TYPESt.pFoldingList
+				mov rdx, qword ptr [rax]       
+				mov rcx, 00FFFFFFFFFFFFFFh    
+				and rdx, rcx                  
+				mov rcx, 00746E65646E49h 
+				.if rdx==rcx ;pFoldingList ="Indent"
+					mov [r12].FILE_TYPESt.pFoldingList,1
+
+				.else
+
+					Get_Folding([r12].FILE_TYPESt.pFoldingList)
+					mov [r12].FILE_TYPESt.pFoldingList,rax
+				.endif
+
+;db "PYTHON",0	,"python",0					,"py|pyc|pyo|pyd|whl",0		,"classic",0		,"Default",0	,"Indent",0			,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0
+				
+				invoke g_hash_table_insert, pFileTypeLst,[r12].FILE_TYPESt.ID, r12		
+			.endw
+		.endif
+		invoke g_free,pfname	
+	.endp
+	.proc	InitFileTypeList uses r12 rbx 
+		local FulllangsPath:gpointer	
+		local _err:gpointer
+ 		 g_file_test(LangPath, G_FILE_TEST_IS_DIR)
+		.if !eax
+			g_mkdir_with_parents(LangPath, 493) 
+			.if !eax		
+				IncLangBinAssembly assembly.lang
+				IncLangBinAssembly assembly.fldn
+				IncLangBinAssembly assembly.xml
+				IncLangBinAssembly font_ASM.css		
+			.endif
+		.endif
+		.if !pFoldingLst
+			invoke g_hash_table_new_full, addr g_str_hash, addr g_str_equal, 0, addr Free_FoldingLst
+			mov pFoldingLst, rax
+		.endif
+		.if !pFileTypeLst
+			invoke g_hash_table_new_full, addr g_str_hash, addr g_str_equal, 0, addr Free_FileTypeLst
+			mov pFileTypeLst, rax
+			call Load_FileType
+		.endif
+	.endp
+	.proc DestroyFileTypeList uses r12 rbx 
+		.shadow
+		.if pFileTypeLst
+		    invoke g_hash_table_destroy, pFileTypeLst
+		    mov pFileTypeLst, 0
+		.endif
+		.if pFoldingLst
+		    invoke g_hash_table_destroy, pFoldingLst
+		    mov pFoldingLst, 0
+		.endif
+		.if pFileTypeStrings
+			g_free(pFileTypeStrings)
+			mov pFileTypeStrings,0
+		.endif
+		ret
+	.endp
+	.proc	Get_FileType uses r12 rbx ,pszID:gpointer
+	.shadow
+		invoke g_hash_table_lookup, pFileTypeLst, pszID
+	.endp
+	.proc	Free_FoldingLst uses r12 rbx , pItem:gpointer
+	.shadow
+		 Free_FoldList proto , pList:gpointer
+		 invoke Free_FoldList,pItem
+	.endp
+	
+	.proc GetFileTypeByFilename uses r12 rbx , file_Key_:gpointer
+	.shadow		
+		g_printf("GetFileTypeByFilename{%s} \n",file_Key_)
+		invoke g_strrstr, file_Key_, CSTR(".") 
+		.if rax == 0 || rax == file_Key_
+			xor eax, eax
+		.else
+			inc rax
+			.if byte ptr [rax] == 0
+				xor eax, eax 
+			.else
+				invoke g_hash_table_find, pFileTypeLst, addr MatchExtensionCallback, rax
+				mov rbx,rax
+				mov rax,rbx
+			.endif
+		.endif
+	.endp
+	.proc MatchExtensionCallback  uses rbx r12 r13 key:gpointer, value:gpointer, target_ext:gpointer
+		local ext_array:gpointer
+	.shadow	
+										
+		mov r12, value    
+		mov r12 ,[r12].FILE_TYPESt.Extensions
+		    g_printf("g_ascii_strcasecmp {%s} target_ext =%s  OK \n",r12,target_ext)
+		mov r12, value        
+		mov r13, target_ext    
+		mov rcx ,[r12].FILE_TYPESt.Extensions
+		.if rcx
+			invoke g_strsplit, rcx, CSTR("|"), -1
+			.if rax
+				mov ext_array, rax
+				xor rbx, rbx        
+			@@:
+				mov rax, ext_array
+				mov rdi, [rax + rbx*8]  
+				.if rdi
+					invoke g_ascii_strcasecmp, rdi, r13
+					.if eax==0
+						mov r12,value
+						mov r12 ,[r12].FILE_TYPESt.Extensions
+
+						invoke g_strfreev, ext_array  
+						mov eax, TRUE                 
+						ret	
+					.endif
+					inc rbx
+					jmp @B
+				.endif
+				invoke g_strfreev, ext_array 
+			.endif
+		.endif
+
+		xor eax, eax                  
+	.endp
+
+
+
 	.proc Init_FilesTypes
 		local lbuilder:gpointer
 		local _err:gpointer
@@ -59,7 +328,7 @@
 				add rax,sizeof gpointer
 				jmp @B
 			.endif
-           	 invoke g_dir_open,IconsPath, 0, addr _err;
+         invoke g_dir_open,IconsPath, 0, addr _err;
            	 mov dir,rax
 		 @@: 
 		   	g_dir_read_name(dir)     
@@ -134,13 +403,13 @@
 		local ftname:gpointer
     		mov ftname,rv( user_input_box,".Input the new File type Name:","New file type")
 	     	.if rax
-			.if rv(FilesTypes_Exist_Name,ftname)
-				msgbox "file type already exists"
-			.else
-				gtk_combo_box_text_append(EN_TypeName,0,ftname)
-				gtk_combo_box_set_active(EN_TypeName,rv(get_combo_box_index_by_value,EN_TypeName, ftname))
-				Settings_Append_Files_Type( ftname,"assembly", "assembly","inc.png" , "asm")
-			.endif
+				.if rv(FilesTypes_Exist_Name,ftname)
+					msgbox "file type already exists"
+				.else
+					gtk_combo_box_text_append(EN_TypeName,0,ftname)
+					gtk_combo_box_set_active(EN_TypeName,rv(get_combo_box_index_by_value,EN_TypeName, ftname))
+					Settings_Append_Files_Type( ftname,"assembly", "assembly","inc.png" , "asm")
+				.endif
 	    	.endif		
 	    	ret
 	.endp
@@ -152,9 +421,9 @@
 
 	.proc On_WFileType_BTN_Save_clicked
 		local TFileType_ProgrammingLanguage	:gpointer
-		local TFileType_StyleScheme				:gpointer
-		local TFileType_Icon						:gpointer
-		local TFileType_Extention					:gpointer
+		local TFileType_StyleScheme			:gpointer
+		local TFileType_Icon				:gpointer
+		local TFileType_Extention			:gpointer
 		
 		mov  TFileType_ProgrammingLanguage	,rv(gtk_combo_box_text_get_active_text	,CB_ProgLang)
 		mov  TFileType_StyleScheme				,rv(gtk_combo_box_text_get_active_text	,CB_StyleCh)

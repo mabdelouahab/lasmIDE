@@ -181,7 +181,6 @@
 			invoke Files_Save_Content,of
 			invoke Projects_Insert_File,of   
 			invoke Projects_Save_Current_Project
- 
 			.if _userdata
 				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
 			.else

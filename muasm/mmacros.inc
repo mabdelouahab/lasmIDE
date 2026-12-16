@@ -109,6 +109,22 @@ ENDM
         lea rax,m2			
 		mov m1,rax
 	endm
+	SwapStr  macro  m1,m2
+		PUSH m2
+		PUSH m1
+		POP  m2
+		POP  m1
+	endm
+	PutString MACRO __var,__Dvalue
+		.CONST
+		%	IFNB <__Dvalue>
+				dv__ 	db	__Dvalue,0
+			ELSE
+				dv__ 	db	0			
+			ENDIF
+		.DATA
+		%	&__var	QWORD	dv__
+	ENDM
 	swapmm macro  m1,m2
 	local n
 		n equ type( m1)
@@ -133,6 +149,7 @@ ENDM
 			MOV m1,RAX
 			MOV m2,RBX
 		ENDIF
+
 	endm
 	m2m macro m1,m2
 	local n

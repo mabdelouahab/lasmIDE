@@ -22,7 +22,7 @@
 	g_key_file_get_boolean  PROTO :VARARG 
 	g_key_file_get_integer  PROTO :VARARG 
 	g_key_file_get_int64  PROTO :VARARG 	
-	    IFDEF RAX
+	IFDEF RAX
 		IF TYPE(RAX) EQ 8
     	    	    g_key_file_set_ptr	TEXTEQU <g_key_file_set_int64>    	    	    
     	    	    g_key_file_get_ptr	TEXTEQU <g_key_file_get_int64>
@@ -30,10 +30,10 @@
     	    	    g_key_file_set_ptr	TEXTEQU <g_key_file_set_integer>    	    	    
     	    	    g_key_file_get_ptr	TEXTEQU <g_key_file_get_integer>
 		ENDIF
-	    ELSE
+	ELSE
     	    	    g_key_file_set_ptr	TEXTEQU <g_key_file_set_integer>    	    	    
     	    	    g_key_file_get_ptr	TEXTEQU <g_key_file_get_integer>
-	    ENDIF	
+	ENDIF	
 	g_key_file_get_uint64  PROTO :VARARG 
 	g_key_file_get_double  PROTO :VARARG 
  	g_key_file_get_string_list  PROTO :VARARG 

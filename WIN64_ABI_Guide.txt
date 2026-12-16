@@ -1,0 +1,117 @@
+UASM 2.60: Win64 modes, stack bases and vectorcall
+================================================
+
+OPTION WIN64:n controls independent features for modes 1-7. For compatibility,
+8-14 remain aliases of 11; they are not independent combinations of bit 8.
+
+ n      Register homing  Automatic INVOKE area  Align locals  Smart saves
+ 1      yes              no                     no            no
+ 2      no               yes                    no            no
+ 3      yes              yes                    no            no
+ 4      no               no                     yes           no
+ 5      yes              no                     yes           no
+ 6      no               yes                    yes           no
+ 7      yes              yes                    yes           no
+ 8-14   selective        yes                    no            yes
+ 15     selective        yes                    yes           yes
+
+The local-alignment option is distinct from the Win64 requirement for aligned
+call sites and SIMD save areas. Mandatory ABI alignment is maintained even
+when the local-alignment option is off.
+
+All these feature combinations support explicit STACKBASE:RBP and RSP.
+An explicit stack base is respected in either option order. Without an
+explicit STACKBASE option, smart modes retain their historical RSP default.
+RBP is reserved and preserved when used as the frame pointer; with RSP it is
+available to the procedure. RBP also supplies a stable reference if the body
+moves RSP. Frame-pointer-relative offsets and Windows unwind records account
+for the saved RBP and frame offset.
+
+Smart modes retain selective homing: unused named register parameters are
+not copied unnecessarily. Available incoming home slots may still hold USES
+registers, reducing pushes and frame allocation. Automatic INVOKE space is
+reserved once for the largest call, rather than adjusted around each INVOKE.
+Without automatic space, INVOKE adjusts RSP around its call and corrects
+references to RSP-based locals and incoming stack parameters accordingly.
+Custom prologues/epilogues and manual stack manipulation remain the author's
+responsibility; these notes describe UASM's automatic frame handling.
+
+Vectorcall
+----------
+Vectorcall now supports both stack bases. Its register assignment comes from
+the prototype/PROC signature, so a separately assembled callee does not depend
+on an INVOKE appearing in the same source file.
+
+- Integer positions 1-4 use RCX/RDX/R8/R9; later integer arguments use the stack.
+- Scalar floating and intrinsic vector arguments in positions 1-6 use the
+  corresponding SIMD register. Later scalar floating arguments use stack
+  values; later intrinsic vectors use pointers in stack argument slots.
+- Homogeneous aggregates of 1-4 matching floating/vector members receive
+  available SIMD registers after positional vector arguments are assigned.
+  Allocation is all-or-nothing for each aggregate, from left to right.
+  Nested structures and arrays are classified by their actual members.
+- Aggregates that do not fit the registers are passed indirectly. Ordinary
+  non-homogeneous aggregates follow integer/by-reference size rules.
+- Names use MSVC-compatible @@ parameter-byte decoration based on declared
+  types, not the size of UASM's internal pointer homes.
+- VARARG is not supported by vectorcall and is diagnosed.
+
+When homing is enabled, a named register-passed aggregate/vector has a pointer
+home referring to callee-owned backing storage. Only referenced parameters
+need that storage. The backing pointer has the alignment required by its
+vector element type, without raising the stack's alignment contract above
+16 bytes. Scalar positions 5/6 and extra pointer homes use callee-owned space,
+not presumed spare homes in the caller's frame. With register homing disabled,
+use incoming registers directly for register arguments; named stack arguments
+remain usable. Returning values in the convention's prescribed registers is
+still the assembly procedure author's responsibility.
+
+Referential vectorcall is intentionally preserved. When INVOKE passes a
+memory aggregate/vector indirectly, it passes the original object, without
+making a C/C++ by-value temporary. A callee that writes through that pointer
+can therefore change the original object. Make an explicit copy first when
+copy isolation is required. This distinction concerns indirect arguments;
+register-passed values are still transferred in registers. A direct SIMD
+register argument that needs indirect passing gets an aligned temporary,
+because it has no addressable source object.
+
+The emitted layout was checked against separately compiled MSVC callers and
+callees, including linking by the normal decorated names without aliases.
+Microsoft reference:
+https://learn.microsoft.com/en-us/cpp/cpp/vectorcall
+
+Regression coverage
+-------------------
+- 30 scalar mode/base pairs and 30 variadic combinations: stack arguments,
+  locals passed to INVOKE, call alignment, REAL4 promotion, fixed/tail FP
+  arguments, and duplicate SIMD/GPR values from memory, literals and registers.
+- 3,168 vector interop checks: calls both ways and forwarding incoming values;
+  one-to-four float/double/128-bit/256-bit members; all vector lanes; nested
+  and array aggregates; register gaps, exhaustion, and arguments after six.
+- 108 vector edge checks: all 30 mode/base pairs using incoming registers,
+  multiple aggregates, register-sourced indirect vectors, and referential
+  mutation behaviour.
+- 285 Windows unwind frames and 9,455 instruction-boundary checks, including
+  smart RBP/RSP, SIMD saves, vector backing storage and probed large frames.
+- Existing fresh-thread stack growth, register/flags and helper-unwind checks.
+- Negative cases for vectorcall VARARG and overwritten INVOKE source registers.
+
+From an x64 Native Tools Command Prompt at the repository root:
+  regress\validation\win64_scalar.cmd
+  regress\validation\win64_vector.cmd
+  regress\validation\win64_unwind.cmd
+
+Each accepts an optional assembler executable path. Results go under
+regress/results. Vector runtime checks require AVX hardware/OS support; the
+ordinary assembly regression cases do not execute vector instructions.
+
+The Word user guide has not been edited. This text is ready to incorporate
+into its WIN64, STACKBASE and vectorcall sections.
+
+Final build/test results
+------------------------
+Windows MSVC and Linux GCC 13, GCC 16.2 and Clang 23 each passed the full
+599-case suite: zero failures and zero incomplete cases. Go tests pass.
+The installed Windows runtime commands pass all counts listed above.
+Corrected vectorcall name decoration changes some existing external symbols;
+rebuild affected callers and callees together. No commit has been made.

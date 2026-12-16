@@ -4,7 +4,7 @@ Description=Hello World By C
 MainFile=main.c
 Assemble=gcc  $SRC  -o $EXE -m64
 Run_cmd=./$EXE
-Files=main.c;main.h;
+Files=main.c;main.h;main.py;
 Dirs=
 
 [main.c]
@@ -12,11 +12,21 @@ Name=main
 Description=main
 ProgrammingLanguage=c
 StyleScheme=c
-icon=cfileicon
+icon=c.svg
+LangID=C
 
 [main.h]
 Name=main
 Description=main
 ProgrammingLanguage=c
 StyleScheme=c
-icon=hfileicon
+icon=c.svg
+LangID=C
+
+[main.py]
+Name=main
+Description=python
+ProgrammingLanguage=python
+StyleScheme=classic-dark
+icon=Default
+LangID=PYTHON

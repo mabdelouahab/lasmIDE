@@ -1,27 +1,26 @@
 __Development_Phase	EQU 1
-
 include main.inc
-TryRuntime
-.code
-
- 	.proc main  ,largc:DWORD, largv:QWORD
+	TryRuntime
+ 	.proc main  ,largc:DWORD, largv:QWORD 
  	.Shadow
- 		invoke TryInit
+		TryInit() 	
 		TRY
-		invoke gInit
-		
+			gInit()
 			.if largc > 1 
 				mov rax,largv
 				add rax,sizeof gpointer
 				mov rax,[rax]
 				mov Arg_Project,rax 
 			.endif
-			invoke InitMainWindow                
-			invoke gtk_main
+			InitMainWindow()              
+			gtk_main()
+			@@:
+			gDestroy()
 		CATCH
 			call TryDump
 		ENDTRY	
 		xor rax,rax
- 	.endp
-end 
-	
+		ret
+  	.endp
+end
+  	
