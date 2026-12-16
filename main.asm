@@ -16,6 +16,7 @@ include main.inc
 			gtk_main()
 			@@:
 			gDestroy()
+			22
 		CATCH
 			call TryDump
 		ENDTRY	

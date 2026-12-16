@@ -81,7 +81,7 @@
 
 	NotebookPageArray   		gpointer    256 dup(0)   
 	Arg_Project		                	gpointer  0
-
+	include buildlog.inc
 	IF @Platform EQ WIN64
 		include wterminal.inc
 	ENDIF

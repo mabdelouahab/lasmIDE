@@ -1,3 +1,4 @@
+
 	.code
 	IF  @Platform EQ ELF64
 		vte_terminal_new                proto :vararg
@@ -9,6 +10,135 @@
 
   
     
+    Cap_Exited_PROTO  TYPEDEF PROTO :vararg;:gpointer,:gint,:gpointer
+    Cap_Exited_T      TYPEDEF PTR Cap_Exited_PROTO
+    Cap_Started_PROTO TYPEDEF PROTO :vararg;:gpointer,:gpointer,:gpointer,:gpointer
+    Cap_Started_T     TYPEDEF PTR Cap_Started_PROTO
+.data
+    spawn_capture   gint 0              ; علَم لمرة واحدة: التالي يُلتقط
+    cap_pending     gint 0              ; 3 = stdout + stderr + خروج العملية
+    cap_status      gint 0
+    cap_exited_fn   Cap_Exited_T  0
+    cap_started_fn  Cap_Started_T 0
+    cap_buf         db 4096 dup(?)
+.code
+.proc cap_feed_vte , _b:gpointer, _n:gpointer   ; \n -> \r\n ثم VTE
+    local tmp:gpointer
+.shadow
+    mov rax,_n
+    shl rax,1
+    add rax,1
+    invoke g_malloc,rax
+    mov tmp,rax
+    mov rdi,rax
+    mov rsi,_b
+    mov rcx,_n
+    .if rcx
+        @@:
+        mov al,byte ptr [rsi]
+        .if al==10
+            mov byte ptr [rdi],13
+            inc rdi
+        .endif
+        mov byte ptr [rdi],al
+        inc rdi
+        inc rsi
+        dec rcx
+        jnz @B
+    .endif
+    sub rdi,tmp
+    mov rax,rdi
+    invoke vte_terminal_feed,WTerminal,tmp,rax;rdi
+    invoke g_free,tmp
+    ret
+.endp
+.proc cap_part_done
+.shadow
+    dec cap_pending
+    .if cap_pending==0
+        .if cap_exited_fn!=0
+            invoke cap_exited_fn,0,cap_status,0     ; بنفس توقيع child-exited
+        .endif
+    .endif
+    ret
+.endp
+.proc cap_io_cb , _ch:gpointer, _cond:gint, _isErr:gint
+    local nread:gpointer, e:gpointer, _st:gint
+.shadow
+    @@:
+    mov nread,0
+    mov e,0
+    invoke g_io_channel_read_chars,_ch,addr cap_buf,4096,addr nread,addr e
+    mov _st,eax
+    .if e
+        invoke g_error_free,e
+    .endif
+    .if nread
+        invoke cap_feed_vte,addr cap_buf,nread
+        invoke build_log_append,addr cap_buf,nread,_isErr
+    .endif
+    .if _st==1                               ; G_IO_STATUS_NORMAL: تابع القراءة
+        jmp @B
+    .endif
+    .if _st==3                               ; G_IO_STATUS_AGAIN: انتظر الحدث التالي
+        mov eax,1
+        ret
+    .endif
+    invoke g_io_channel_unref,_ch           ; EOF/ERROR: يُغلق الـ fd عند آخر unref
+    invoke cap_part_done
+    xor eax,eax                             ; FALSE: أزل المصدر
+    ret
+.endp
+.proc cap_child_cb , _pid:gint, _status:gint, _d:gpointer
+.shadow
+    mov eax,_status
+    mov cap_status,eax
+    invoke cap_part_done
+    ret
+.endp
+.proc spawn_run_capture , _argv:gpointer, _started:gpointer, _exited:gpointer, _hid:gpointer
+    local pid:gint, fout:gint, ferr:gint, e:gpointer, _ch:gpointer
+.shadow
+    m2m cap_exited_fn,_exited
+    m2m cap_started_fn,_started
+    .if _hid
+        mov rax,_hid
+        mov gpointer ptr [rax],0            ; لا signal handler هنا
+    .endif
+    invoke build_log_reset
+    mov e,0
+    invoke g_spawn_async_with_pipes,Current_Prj_Path,_argv,0,G_SPAWN_SEARCH_PATH or G_SPAWN_DO_NOT_REAP_CHILD,0,0,addr pid,0,addr fout,addr ferr,addr e
+    .if eax==0
+        .if cap_started_fn
+            invoke cap_started_fn,0,0,e,0   ; نفس معالجة الفشل في assemble_CallBack
+        .endif
+        .if e
+            invoke g_error_free,e
+        .endif
+        xor eax,eax
+        ret
+    .endif
+    mov cap_pending,3
+    mov cap_status,0
+    mov _ch,rv(g_io_channel_unix_new,fout)
+    invoke g_io_channel_set_close_on_unref,_ch,TRUE
+    invoke g_io_channel_set_encoding,_ch,0,0
+    invoke g_io_channel_set_flags,_ch,2,0            ; G_IO_FLAG_NONBLOCK
+    invoke g_io_add_watch,_ch,25,addr cap_io_cb,0    ; IN|ERR|HUP ، المعامل 0 = stdout
+    mov _ch,rv(g_io_channel_unix_new,ferr)
+    invoke g_io_channel_set_close_on_unref,_ch,TRUE
+    invoke g_io_channel_set_encoding,_ch,0,0
+    invoke g_io_channel_set_flags,_ch,2,0
+    invoke g_io_add_watch,_ch,25,addr cap_io_cb,1    ; 1 = stderr
+    invoke g_child_watch_add,pid,addr cap_child_cb,0
+    .if cap_started_fn
+        invoke cap_started_fn,0,pid,0,0
+    .endif
+    mov eax,1
+    ret
+.endp	
+	
+	
 .code
    .proc appstrv , v__:gpointer,s__:gpointer
 		local v__ind:gpointer
@@ -130,6 +260,11 @@ ELSEIF 	@Platform EQ 3	;	ELF64
         local io_channelOut:gpointer
         local error:gpointer
 	.shadow
+	    .if spawn_capture
+        mov spawn_capture,0
+        invoke spawn_run_capture,spawn_launch,spawn_function,exited_function,H_function
+        ret
+    .endif
 		    mov error,0
 		    mov spawn_run_handler_id,0
 			.if exited_function 

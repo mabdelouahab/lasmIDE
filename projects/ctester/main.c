@@ -1,6 +1,7 @@
 #include <stdio.h>
 int main()
 {
+2
     printf("Hello World\n");
     printf("By lasm\n");
     return 0;

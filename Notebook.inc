@@ -259,7 +259,7 @@ include folding.inc
 		mov llabel, rv(gtk_label_new,[rax].OFile.FileName) 
 		mov rax,pOFile	            	
 		mov lview,rv( gtk_source_view_new_with_buffer,[rax].OFile.buffer)
-
+asm_errors_setup_view(lview)
 	;----------------------------------
 		mov rax,pOFile
 		mov rcx,lview

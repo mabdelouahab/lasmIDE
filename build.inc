@@ -323,8 +323,19 @@
      	.endif  	
     	RET
     .endp
+     
     .proc assemble_Exited 	, __vteterminal:gpointer, _status:gint, __user_data:gpointer
  	.shadow
+ 	 IF @Platform EQ 3
+        .if assemble_handler_id             ; صار صفراً دائماً مع مسار الالتقاط
+            invoke g_signal_handler_disconnect,WTerminal,assemble_handler_id
+            mov assemble_handler_id,0
+        .endif
+        invoke g_idle_add,addr build_errors_process,0
+    ELSEIF @Platform EQ 1
+        invoke g_timeout_add,150,addr build_errors_process,0    ; مهلة لتفريغ آخر الأنبوب
+    ENDIF
+ 	
  	IF 	@Platform EQ 3	;	ELF64
      	invoke g_signal_handler_disconnect,WTerminal,assemble_handler_id
     ENDIF	
@@ -351,14 +362,20 @@
         mov rdi,-1
         call Projects_Save_Current_Project_Files_Content
 		m2m Assemblecmd,Current_Prj_Assemble
-		.if	Assemblecmd
-	        mov Assemblecmd,rv(g_strdup,rv(replace_variable_with_value_str,Assemblecmd))
+		.if	Assemblecmd	; like : uasm  -elf64   $SRC   
+	        mov Assemblecmd,rv(g_strdup,rv(replace_variable_with_value_str,Assemblecmd)); result: uasm  -elf64   main.asm   
 		.endif 	
         
         m2m Assemble_optlst,Current_Prj_Assemble_opt
         .if Assemble_optlst
 	        mov Assemble_optlst,rv(g_strsplit,rv(replace_variable_with_value_str,Assemble_optlst),";",-1)        
         .endif
+        IF @Platform EQ 3
+		    mov spawn_capture,-1
+		ELSEIF @Platform EQ 1
+		    invoke build_log_reset
+		    mov build_log_on,-1
+		ENDIF
 		IF 		@Platform EQ 1	;	Win64
 			mov retv,rv( spawn_run_ex2,Assemblecmd,Assemble_optlst,addr assemble_CallBack,addr assemble_Exited,FALSE)
 		ELSEIF 	@Platform EQ 3	;	ELF64
