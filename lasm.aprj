@@ -3,7 +3,7 @@ Name=lasm
 Description=lasm
 MainFile=main.asm
 Assemble=uasm262  -elf64   $SRC   
-Link=gcc  -o $EXE $OBJ 
+Link=gcc  -o $EXE $OBJ  -rdynamic
 Link_opt=pkg-config --libs vte-2.91 gtk+-3.0 cairo  gtksourceview-3.0 gobject-2.0 
 Run_cmd=./$EXE 
 Files=main.asm;main.inc;inputbox.asm;Helpers.inc;Settings.inc;icons.inc;STNG.inc;spawn.inc;build.inc;Wedg_Dialog_Project_Option.wedg;files.inc;Notebook.inc;TreeView.inc;Projects.inc;TemplateProjectDialog.wedg;mainwindow.wedg;MainWindow.inc;signal_connect.asm;findandreplace.wedg;include.inc;FilesTypes.wedg;folding.inc;Cfolding.inc;wterminal.inc;/include/invoke.inc;/include/try.inc;/muasm/mmacros.inc;buildlog.inc;
@@ -15,7 +15,6 @@ Description=main
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asm.svg
-Content=Ðð 
 LangID=ASM
 
 [main.inc]
@@ -24,7 +23,6 @@ Description=main
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-Content=
 LangID=INCASM
 
 [inputbox.asm]

@@ -1,3 +1,4 @@
+.proto gtk_spin_button_get_value,cairo_select_font_face,cairo_set_font_size,cairo_show_text,cairo_set_source_rgba,gtk_widget_queue_draw
 .DATA
 	WFileType			   	gpointer    0
 	EN_TypeName          	gpointer    0
@@ -37,7 +38,7 @@
   ;			"ID",0		,"ProgrammingLanguage",0	,"Extensions",0				,"StyleScheme",0	,"icon",0		,"pFoldingList",0	,allow_mixed,0	,tab_mode	,0				,"skip_regex",0		,"cont_regex",0	
 		db "ASM",0		,"assembly",0				,"asm|s",0					,"assembly",0		,"asm.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
 		db "INCASM",0	,"assembly",0				,"inc|wedg",0				,"assembly",0		,"inc.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
-		db "C",0		,"c",0						,"c|cpp|cxx|dic|h|hpp|hh",0	,"c",0				,"c.svg",0		,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,"X|SKIP|^\s*#",0	,"X|CONT|\\$",0	
+		db "C",0		,"c",0						,"c|cpp|cxx|dic|h|hpp|hh",0	,"c",0				,"c.svg",0		,"c",0				,TRUE,0			,IndentTabMode_AllowTabs,0	,"X|SKIP|^\s*#",0	,"X|CONT|\\$",0	
 		db "PYTHON",0	,"python",0					,"py|pyc|pyo|pyd|whl",0		,"classic-dark",0	,"Default",0	,"Indent",0			,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
 	DefaultContent_sz equ $-DefaultContent
 
@@ -159,9 +160,7 @@
 				mov rcx, 00746E65646E49h 
 				.if rdx==rcx ;pFoldingList ="Indent"
 					mov [r12].FILE_TYPESt.pFoldingList,1
-
 				.else
-
 					Get_Folding([r12].FILE_TYPESt.pFoldingList)
 					mov [r12].FILE_TYPESt.pFoldingList,rax
 				.endif
@@ -224,7 +223,6 @@
 	
 	.proc GetFileTypeByFilename uses r12 rbx , file_Key_:gpointer
 	.shadow		
-		g_printf("GetFileTypeByFilename{%s} \n",file_Key_)
 		invoke g_strrstr, file_Key_, CSTR(".") 
 		.if rax == 0 || rax == file_Key_
 			xor eax, eax
@@ -242,10 +240,6 @@
 	.proc MatchExtensionCallback  uses rbx r12 r13 key:gpointer, value:gpointer, target_ext:gpointer
 		local ext_array:gpointer
 	.shadow	
-										
-		mov r12, value    
-		mov r12 ,[r12].FILE_TYPESt.Extensions
-		    g_printf("g_ascii_strcasecmp {%s} target_ext =%s  OK \n",r12,target_ext)
 		mov r12, value        
 		mov r13, target_ext    
 		mov rcx ,[r12].FILE_TYPESt.Extensions
@@ -280,6 +274,168 @@
 
 
 	.proc Init_FilesTypes
+		local lbuilder:gpointer
+		local _err:gpointer
+		local dir:gpointer
+		local filename:gpointer
+ 		local _FilesTypeListe:gpointer
+		local store:gpointer
+		local l_str:gpointer
+	       local l__iter :GtkTreeIter
+			
+ 		mov _err,0
+		mov lbuilder,rv(gtk_builder_new)
+		invoke gtk_builder_add_from_string,lbuilder,addr preferencesInterface,preferencesInterface_sz,addr _err
+		
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_red"			,"changed"		,on_vte_bg_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_green","changed"		,on_vte_bg_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_blue"	,"changed"		,on_vte_bg_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_alpha"			,"changed"		,on_vte_bg_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_red"		,"changed"		,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_green"		,"changed"		,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_blue"	,"changed"		,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_alpha"			,"changed"		,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_shape"	,"changed"		,on_vte_cursor_color_changed ,lbuilder
+
+		mov   	WFileType        	,0
+		mov   	WFileType        	,rv(gtk_builder_get_object, lbuilder,str$("preferences_dialog"))
+
+		invoke gtk_window_set_modal,WFileType,GTK_DIALOG_MODAL
+		invoke gtk_dialog_run,WFileType
+		invoke gtk_widget_destroy,WFileType  
+		invoke g_object_unref,lbuilder
+	.endp 
+.const
+    d_zero   REAL8 0.0
+    d_65535  REAL8 65535.0
+
+
+	.proc spin_norm_65535, b:gpointer, _name:gpointer
+		local sb:gpointer
+	.shadow
+		mov sb, rv(gtk_builder_get_object, b, _name)
+		invoke gtk_spin_button_get_value,sb
+		comisd xmm0, FP8(0.0)		;  if (v < 0.0) v = 0.0;
+		jae @F                              
+		xorpd xmm0, xmm0                     
+	@@:
+		movsd xmm1, FP8(65535.0)		; if (v > 65535.0) v = 65535.0;
+		comisd xmm0, xmm1
+		jbe @F                              
+		movsd xmm0, xmm1                    
+	@@:
+		divsd xmm0, xmm1        ; return v / 65535.0;
+	.endp
+	.proc draw_checker_and_text, cr:gpointer, w:sdword, h:sdword, sample:gpointer
+		local x:sdword, y:sdword
+		local _dx:real8, dy:real8
+	.shadow
+		mov y, 0
+		.while 1
+		    mov eax, y
+		    .break .if eax >= h             
+		    mov x, 0
+		    .while 1
+		        mov eax, x
+		        .break .if eax >= w         
+		        mov eax, x
+		        shr eax, 3                  
+		        mov ecx, y
+		        shr ecx, 3                  
+		        add eax, ecx                
+		        test eax, 1                 
+		        .if ZERO?                   
+		            cairo_set_source_rgb(cr, FP8(0.22), FP8(0.24), FP8(0.28))
+		        .else
+		            cairo_set_source_rgb(cr, FP8(0.78), FP8(0.80), FP8(0.84))
+		        .endif
+		        cvtsi2sd xmm0, x
+		        movsd _dx, xmm0
+		        cvtsi2sd xmm1, y
+		        movsd dy, xmm1
+		        cairo_rectangle(cr, _dx, dy, FP8(8.0), FP8(8.0))
+		        cairo_fill(cr)
+		        add x, 8                   
+		    .endw
+		    add y, 8                         
+		.endw
+		cairo_select_font_face(cr, "Monospace", 0,1 );CAIRO_FONT_SLANT_NORMAL,CAIRO_FONT_WEIGHT_BOLD
+		cairo_set_font_size(cr, FP8(15.0));
+		cairo_set_source_rgba(cr, FP8(1.0), FP8(0.90), FP8(0.35), FP8(0.95));
+		cairo_move_to(cr, FP8(12.0),MulSdR8(h,0.62));
+		cairo_show_text(cr, sample);
+	.endp
+
+	.proc on_draw_vte_bg_preview, widget:gpointer,cr:gpointer, b:gpointer
+		local w,h
+		local r:REAL8,g:REAL8,_bl:REAL8,a:REAL8
+		.shadow
+    	mov w 	,rvI4(gtk_widget_get_allocated_width,widget)
+    	mov h 	,rvI4(gtk_widget_get_allocated_height,widget)
+    	draw_checker_and_text(cr, w, h, "MOV RAX, [RSP+16]")
+    	movsd r 	,rvR8( spin_norm_65535,b, "BG_red")
+    	movsd g 	,rvR8( spin_norm_65535,b, "BG_green")
+    	movsd _bl 	,rvR8( spin_norm_65535,b, "BG_blue")
+    	movsd a 	,rvR8( spin_norm_65535,b, "BG_alpha")
+		cairo_set_source_rgba(cr, r, g, _bl, a)
+		cairo_rectangle(cr, FP8(0.0),FP8(0.0), w, h)
+		cairo_fill(cr)
+    	mov rax, FALSE
+	.endp
+	
+	.proc on_draw_vte_cursor_preview ,widget:gpointer,cr:gpointer,b:gpointer
+		local w,h,shape,shape_cmb:gpointer
+		local r:REAL8,g:REAL8,_bl:REAL8,a:REAL8,_cx:REAL8
+		.shadow
+    	mov w 	,rvI4(gtk_widget_get_allocated_width,widget)
+    	mov h 	,rvI4(gtk_widget_get_allocated_height,widget)
+		cairo_set_source_rgb(cr, FP8(0.10),FP8(0.11),FP8(0.14))
+		cairo_rectangle(cr, FP8(0.0),FP8(0.0), w, h)
+		cairo_fill(cr)
+		
+		cairo_select_font_face(cr, "Monospace", 0,1 );CAIRO_FONT_SLANT_NORMAL,CAIRO_FONT_WEIGHT_BOLD
+		cairo_set_font_size(cr, 16.0);
+		cairo_set_source_rgb(cr, 0.90, 0.92, 0.95);
+		cairo_move_to(cr, 14.0,MulSdR8(h,0.64) );
+		cairo_show_text(cr, "abc_123");
+		
+		movsd r 	,rvR8( spin_norm_65535,b, "cursor_red")
+    	movsd g 	,rvR8( spin_norm_65535,b, "cursor_green")
+    	movsd _bl 	,rvR8( spin_norm_65535,b, "cursor_blue")
+    	movsd a 	,rvR8( spin_norm_65535,b, "cursor_alpha")
+
+		mov shape_cmb ,rv(gtk_builder_get_object,b, "cursor_shape")
+		mov shape ,rvI4(gtk_combo_box_get_active,shape_cmb)
+
+		cairo_set_source_rgba(cr, r, g, _bl, a);
+		.if (shape == 1) 
+		    cairo_rectangle(cr, 50.0,MulSdR8(h,0.25) , 2.5,MulSdR8(h,0.50) );
+		.elseif (shape == 2) 
+		    cairo_rectangle(cr, 50.0,MulSdR8(h,0.72), 10.0, 3.0);
+		.else 
+		    cairo_rectangle(cr, 50.0, MulSdR8(h,0.25), 10.5,MulSdR8(h,0.50));
+		.endif
+		cairo_fill(cr);
+		mov rax, FALSE;
+	.endp
+	 
+	.proc on_vte_bg_color_changed, widget:gpointer, user_data:gpointer
+		local area:gpointer
+		.shadow
+g_printf("on_vte_cursor_color_changed\n")
+		mov area, rv(gtk_builder_get_object, user_data, "vte_bg_preview")
+		gtk_widget_queue_draw(area)
+	.endp
+	.proc on_vte_cursor_color_changed, widget:gpointer, user_data:gpointer
+		local area:gpointer
+	.shadow
+g_printf("on_vte_cursor_color_changed\n")
+		mov area, rv(gtk_builder_get_object, user_data, "vte_cursor_preview")
+		gtk_widget_queue_draw(area)
+	.endp
+	
+
+	.proc Init_FilesTypes2
 		local lbuilder:gpointer
 		local _err:gpointer
 		local dir:gpointer
@@ -443,5 +599,11 @@
 	    FileTypeInterface label qword
 	    incbin <FileType.glade>
 	    FileTypeInterface_sz equ $-FileTypeInterface
+
+	     
+	.DATA
+	    preferencesInterface label qword
+	    incbin <preferences.glade>
+	    preferencesInterface_sz equ $-preferencesInterface
 
 

@@ -259,7 +259,7 @@ include folding.inc
 		mov llabel, rv(gtk_label_new,[rax].OFile.FileName) 
 		mov rax,pOFile	            	
 		mov lview,rv( gtk_source_view_new_with_buffer,[rax].OFile.buffer)
-asm_errors_setup_view(lview)
+		asm_errors_setup_view(lview)
 	;----------------------------------
 		mov rax,pOFile
 		mov rcx,lview
@@ -630,7 +630,7 @@ asm_errors_setup_view(lview)
 				.if eax==0
 					invoke gtk_text_buffer_get_text,buffer,addr iter,addr iter1,0	
 					mov LText,rax
-										.if byte ptr [rax]!=0
+					.if byte ptr [rax]!=0
 						mov r10,[rbx].OFile.FoldList
 	
 						.if r10 == 1	; --Start Based Indent ----------------------------
@@ -917,7 +917,7 @@ asm_errors_setup_view(lview)
 		invoke gtk_text_buffer_get_end_iter,buffer,addr iter_end
 		invoke gtk_text_iter_forward_search,addr iter_start,user_data,0,addr miter,addr miter1,addr iter_end
 		.if rax
-			invoke g_printf,CStr("%s exist in proto.inc",10),user_data
+			;invoke g_printf,CStr("%s exist in proto.inc",10),user_data
 			invoke g_free,pfname
 			invoke g_object_unref,buffer
 			mov rax,-1

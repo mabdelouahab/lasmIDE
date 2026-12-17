@@ -1,5 +1,6 @@
 __Development_Phase	EQU 1
 include main.inc
+
 	TryRuntime
  	.proc main  ,largc:DWORD, largv:QWORD 
  	.Shadow
@@ -16,12 +17,12 @@ include main.inc
 			gtk_main()
 			@@:
 			gDestroy()
-			
 		CATCH
 			call TryDump
 		ENDTRY	
 		xor rax,rax
 		ret
+
   	.endp
 end
   	

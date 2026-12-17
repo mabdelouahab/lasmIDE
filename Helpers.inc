@@ -206,6 +206,14 @@
  		.endif       
  	endm
 	
+	Helpers_signal_connect_dataExData  macro _Builder,wedg_,Event_,CallB__,Udata
+ 		.if	rv(gtk_builder_get_object,_Builder,wedg_)
+ 			invoke g_signal_connect_data,  rax ,Event_,addr CallB__,Udata,0,0
+ 		.else
+ 			printf("g_signal_connect_data {%s}\n",wedg_)
+ 		.endif       
+ 	endm
+	
 
 
  	.proc Helpers_Input_Box_New_File,_ext:gpointer

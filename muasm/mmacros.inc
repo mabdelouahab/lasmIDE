@@ -32,6 +32,24 @@ rv macro fn_,arg_:vararg
     ENDIF
    % EXITM<rax>
 endm
+
+rvI4 macro fn_,arg_:vararg
+    IFB <arg_>
+        invoke fn_
+    ELSE
+        invoke fn_,arg_
+    ENDIF
+   % EXITM<eax>
+endm
+rvR8 macro fn_,arg_:vararg
+    IFB <arg_>
+        invoke fn_
+    ELSE
+        invoke fn_,arg_
+    ENDIF
+   % EXITM<xmm0>
+endm
+
 ra macro v
 local vforconst
 	IF TypeOf(v) eq Ty_Constant
@@ -76,16 +94,28 @@ newdq macro v_,i_
         mov v_,i_
     ENDIF
 endm
+
+MulSdR8 macro sd_,v_
+local r__
+    .const
+        r__  REAL8 v_
+    .code
+    cvtsi2sd xmm0, sd_
+    mulsd    xmm0, r__
+    movsd    r__, xmm0  
+    EXITM<r__>
+endm
+
 FP8 macro v_,i_
 local r__
-    .data
+    .const
         r__  REAL8 v_
     .code
     EXITM<r__>
 endm
 FP4 macro v_,i_
 local r__
-    .data
+    .const
         r__  REAL4 v_
     .code
     EXITM<r__>
