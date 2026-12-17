@@ -1,4 +1,10 @@
-.proto gtk_spin_button_get_value,cairo_select_font_face,cairo_set_font_size,cairo_show_text,cairo_set_source_rgba,gtk_widget_queue_draw
+.proto gtk_spin_button_get_value,gtk_widget_queue_draw
+
+
+cairo_set_font_size   PROTO :gpointer,:REAL8
+cairo_select_font_face PROTO :gpointer,:ptr,:sdword,:sdword
+cairo_show_text       PROTO :gpointer,:ptr
+
 .DATA
 	WFileType			   	gpointer    0
 	EN_TypeName          	gpointer    0
@@ -332,7 +338,7 @@
 	.endp
 	.proc draw_checker_and_text, cr:gpointer, w:sdword, h:sdword, sample:gpointer
 		local x:sdword, y:sdword
-		local _dx:real8, dy:real8
+		local _dx:real8, dy:real8, ty:real8
 	.shadow
 		mov y, 0
 		.while 1
@@ -363,31 +369,97 @@
 		    .endw
 		    add y, 8                         
 		.endw
-		cairo_select_font_face(cr, "Monospace", 0,1 );CAIRO_FONT_SLANT_NORMAL,CAIRO_FONT_WEIGHT_BOLD
-		cairo_set_font_size(cr, FP8(15.0));
-		cairo_set_source_rgba(cr, FP8(1.0), FP8(0.90), FP8(0.35), FP8(0.95));
-		cairo_move_to(cr, FP8(12.0),MulSdR8(h,0.62));
-		cairo_show_text(cr, sample);
+		cairo_select_font_face(cr, "Monospace", 0, 1)
+		cairo_set_font_size(cr, FP8(15.0))
+		cairo_set_source_rgba(cr, FP8(1.0), FP8(0.90), FP8(0.35), FP8(0.95))
+		cvtsi2sd xmm0, h
+		mulsd    xmm0, FP8(0.62)
+		movsd    ty, xmm0
+		cairo_move_to(cr, FP8(12.0), ty)
+		cairo_show_text(cr, sample)
 	.endp
 
-	.proc on_draw_vte_bg_preview, widget:gpointer,cr:gpointer, b:gpointer
-		local w,h
-		local r:REAL8,g:REAL8,_bl:REAL8,a:REAL8
+.proc on_draw_vte_bg_preview, widget:gpointer, cr:gpointer, b:gpointer
+		local w:sdword, h:sdword
+		local wd:real8, hd:real8
+		local r:REAL8, g:REAL8, _bl:REAL8, a:REAL8
 		.shadow
-    	mov w 	,rvI4(gtk_widget_get_allocated_width,widget)
-    	mov h 	,rvI4(gtk_widget_get_allocated_height,widget)
-    	draw_checker_and_text(cr, w, h, "MOV RAX, [RSP+16]")
-    	movsd r 	,rvR8( spin_norm_65535,b, "BG_red")
-    	movsd g 	,rvR8( spin_norm_65535,b, "BG_green")
-    	movsd _bl 	,rvR8( spin_norm_65535,b, "BG_blue")
-    	movsd a 	,rvR8( spin_norm_65535,b, "BG_alpha")
+		mov w, rvI4(gtk_widget_get_allocated_width, widget)
+		mov h, rvI4(gtk_widget_get_allocated_height, widget)
+		draw_checker_and_text(cr, w, h, "MOV RAX, [RSP+16]")
+		movsd r , rvR8(spin_norm_65535, b, "BG_red")
+		movsd g , rvR8(spin_norm_65535, b, "BG_green")
+		movsd _bl, rvR8(spin_norm_65535, b, "BG_blue")
+		movsd a , rvR8(spin_norm_65535, b, "BG_alpha")
+		cvtsi2sd xmm0, w
+		movsd wd, xmm0
+		cvtsi2sd xmm0, h
+		movsd hd, xmm0
 		cairo_set_source_rgba(cr, r, g, _bl, a)
-		cairo_rectangle(cr, FP8(0.0),FP8(0.0), w, h)
+		cairo_rectangle(cr, FP8(0.0), FP8(0.0), wd, hd)
 		cairo_fill(cr)
-    	mov rax, FALSE
+		mov rax, FALSE
 	.endp
-	
-	.proc on_draw_vte_cursor_preview ,widget:gpointer,cr:gpointer,b:gpointer
+	.proc on_draw_vte_cursor_preview, widget:gpointer, cr:gpointer, b:gpointer
+		local w:sdword, h:sdword, shape:sdword, shape_cmb:gpointer
+		local wd:real8, hd:real8, y25:real8, y50:real8, y64:real8, y72:real8
+		local r:REAL8, g:REAL8, _bl:REAL8, a:REAL8
+		local _st:sdword
+		.shadow
+		mov w, rvI4(gtk_widget_get_allocated_width, widget)
+		mov h, rvI4(gtk_widget_get_allocated_height, widget)
+		cvtsi2sd xmm0, w
+		movsd wd, xmm0
+		cvtsi2sd xmm0, h
+		movsd hd, xmm0
+
+		movsd xmm0, hd
+		mulsd xmm0, FP8(0.25)
+		movsd y25, xmm0
+		movsd xmm0, hd
+		mulsd xmm0, FP8(0.50)
+		movsd y50, xmm0
+		movsd xmm0, hd
+		mulsd xmm0, FP8(0.64)
+		movsd y64, xmm0
+		movsd xmm0, hd
+		mulsd xmm0, FP8(0.72)
+		movsd y72, xmm0
+
+		cairo_set_source_rgb(cr, FP8(0.10), FP8(0.11), FP8(0.14))
+		cairo_rectangle(cr, FP8(0.0), FP8(0.0), wd, hd)
+		cairo_fill(cr)
+
+		cairo_select_font_face(cr, "Monospace", 0, 1)
+		cairo_set_font_size(cr, FP8(16.0))
+		cairo_set_source_rgb(cr, FP8(0.90), FP8(0.92), FP8(0.95))
+		cairo_move_to(cr, FP8(14.0), y64)
+		cairo_show_text(cr, "abc_123")
+
+		movsd r  , rvR8(spin_norm_65535, b, "cursor_red")
+		movsd g  , rvR8(spin_norm_65535, b, "cursor_green")
+		movsd _bl, rvR8(spin_norm_65535, b, "cursor_blue")
+		movsd a  , rvR8(spin_norm_65535, b, "cursor_alpha")
+
+		mov shape_cmb, rv(gtk_builder_get_object, b, "cursor_shape")
+		mov shape, rvI4(gtk_combo_box_get_active, shape_cmb)
+
+		cairo_set_source_rgba(cr, r, g, _bl, a)
+		.if shape == 1
+			cairo_rectangle(cr, FP8(50.0), y25, FP8(2.5), y50)
+		.elseif shape == 2
+			cairo_rectangle(cr, FP8(50.0), y72, FP8(10.0), FP8(3.0))
+		.else
+			cairo_rectangle(cr, FP8(50.0), y25, FP8(10.5), y50)
+		.endif
+		cairo_fill(cr)
+		
+		
+		
+		
+		mov rax, FALSE
+	.endp	
+	.proc on_draw_vte_cursor_preview2 ,widget:gpointer,cr:gpointer,b:gpointer
 		local w,h,shape,shape_cmb:gpointer
 		local r:REAL8,g:REAL8,_bl:REAL8,a:REAL8,_cx:REAL8
 		local _st:sdword
@@ -422,18 +494,6 @@
 		.endif
 		cairo_fill(cr);
 		
-		cairo_rectangle(cr, FP8(0.0), FP8(0.0), w, h)
-		cairo_fill(cr)
-		mov _st, rvI4(cairo_status, cr)
-		g_printf("after fill: %d\n", _st)
-
-		cairo_select_font_face(cr, "Monospace", 0, 1)
-		mov _st, rvI4(cairo_status, cr)
-		g_printf("after select_font_face: %d\n", _st)
-
-		cairo_set_font_size(cr, FP8(16.0))
-		mov _st, rvI4(cairo_status, cr)
-		g_printf("after set_font_size: %d\n", _st)
 		mov rax, FALSE;
 	.endp
 	 

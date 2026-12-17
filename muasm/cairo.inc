@@ -32,7 +32,7 @@
 	cairo_pop_group_to_source PROTO :VARARG 
  	cairo_get_group_target PROTO :VARARG 
 	cairo_set_source_rgb PROTO :gpointer,:REAL8,:REAL8,:REAL8
-	cairo_set_source_rgba PROTO :VARARG 
+cairo_set_source_rgba PROTO :gpointer,:REAL8,:REAL8,:REAL8,:REAL8
 	cairo_set_source PROTO :VARARG 
 	cairo_set_source_surface PROTO :VARARG 
  	cairo_get_source PROTO :VARARG 

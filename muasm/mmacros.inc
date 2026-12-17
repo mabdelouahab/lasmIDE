@@ -103,6 +103,7 @@ local r__
     cvtsi2sd xmm0, sd_
     mulsd    xmm0, r__
     movsd    r__, xmm0  
+
     EXITM<r__>
 endm
 
