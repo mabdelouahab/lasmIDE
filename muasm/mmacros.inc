@@ -97,7 +97,7 @@ endm
 
 MulSdR8 macro sd_,v_
 local r__
-    .const
+    .data
         r__  REAL8 v_
     .code
     cvtsi2sd xmm0, sd_

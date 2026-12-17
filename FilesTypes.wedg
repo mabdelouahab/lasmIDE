@@ -286,17 +286,21 @@
  		mov _err,0
 		mov lbuilder,rv(gtk_builder_new)
 		invoke gtk_builder_add_from_string,lbuilder,addr preferencesInterface,preferencesInterface_sz,addr _err
-		
-		Helpers_signal_connect_dataExData	lbuilder,	"BG_red"			,"changed"		,on_vte_bg_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"BG_green","changed"		,on_vte_bg_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"BG_blue"	,"changed"		,on_vte_bg_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"BG_alpha"			,"changed"		,on_vte_bg_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"cursor_red"		,"changed"		,on_vte_cursor_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"cursor_green"		,"changed"		,on_vte_cursor_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"cursor_blue"	,"changed"		,on_vte_cursor_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"cursor_alpha"			,"changed"		,on_vte_cursor_color_changed,lbuilder
-		Helpers_signal_connect_dataExData	lbuilder,	"cursor_shape"	,"changed"		,on_vte_cursor_color_changed ,lbuilder
 
+		Helpers_signal_connect_dataExData	lbuilder,	"vte_bg_preview"	,"draw"	,on_draw_vte_bg_preview	,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"vte_cursor_preview","draw"	,on_draw_vte_cursor_preview	,lbuilder
+
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_red"	,"value-changed"	,on_vte_bg_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_green"	,"value-changed"	,on_vte_bg_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_blue"	,"value-changed"	,on_vte_bg_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"BG_alpha"	,"value-changed"	,on_vte_bg_color_changed,lbuilder
+
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_red"	,"value-changed"	,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_green"	,"value-changed"	,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_blue"	,"value-changed"	,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_alpha"	,"value-changed"	,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_shape"	,"changed"	,on_vte_cursor_color_changed,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,	"cursor_blnkMode","changed"	,on_vte_cursor_color_changed,lbuilder
 		mov   	WFileType        	,0
 		mov   	WFileType        	,rv(gtk_builder_get_object, lbuilder,str$("preferences_dialog"))
 
@@ -386,6 +390,7 @@
 	.proc on_draw_vte_cursor_preview ,widget:gpointer,cr:gpointer,b:gpointer
 		local w,h,shape,shape_cmb:gpointer
 		local r:REAL8,g:REAL8,_bl:REAL8,a:REAL8,_cx:REAL8
+		local _st:sdword
 		.shadow
     	mov w 	,rvI4(gtk_widget_get_allocated_width,widget)
     	mov h 	,rvI4(gtk_widget_get_allocated_height,widget)
@@ -416,13 +421,26 @@
 		    cairo_rectangle(cr, 50.0, MulSdR8(h,0.25), 10.5,MulSdR8(h,0.50));
 		.endif
 		cairo_fill(cr);
+		
+		cairo_rectangle(cr, FP8(0.0), FP8(0.0), w, h)
+		cairo_fill(cr)
+		mov _st, rvI4(cairo_status, cr)
+		g_printf("after fill: %d\n", _st)
+
+		cairo_select_font_face(cr, "Monospace", 0, 1)
+		mov _st, rvI4(cairo_status, cr)
+		g_printf("after select_font_face: %d\n", _st)
+
+		cairo_set_font_size(cr, FP8(16.0))
+		mov _st, rvI4(cairo_status, cr)
+		g_printf("after set_font_size: %d\n", _st)
 		mov rax, FALSE;
 	.endp
 	 
 	.proc on_vte_bg_color_changed, widget:gpointer, user_data:gpointer
 		local area:gpointer
 		.shadow
-g_printf("on_vte_cursor_color_changed\n")
+g_printf("on_vte_bg_color_changed\n")
 		mov area, rv(gtk_builder_get_object, user_data, "vte_bg_preview")
 		gtk_widget_queue_draw(area)
 	.endp
@@ -434,6 +452,11 @@ g_printf("on_vte_cursor_color_changed\n")
 		gtk_widget_queue_draw(area)
 	.endp
 	
+	.DATA
+	    FileTypeInterface label qword
+	    incbin <FileType.glade>
+	    FileTypeInterface_sz equ $-FileTypeInterface
+
 
 	.proc Init_FilesTypes2
 		local lbuilder:gpointer
@@ -595,11 +618,6 @@ g_printf("on_vte_cursor_color_changed\n")
 		RET
 	.endp
 	     
-	.DATA
-	    FileTypeInterface label qword
-	    incbin <FileType.glade>
-	    FileTypeInterface_sz equ $-FileTypeInterface
-
 	     
 	.DATA
 	    preferencesInterface label qword
