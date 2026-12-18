@@ -348,7 +348,7 @@
 	
 		ret
 	.endp	;Files_Create_RC_File ENDP
-
+;إنشاء ملف حسب قائمة أنواع الملفات
 
 	.proc Files_Create_FT_File,FName	:gpointer,FTypeName		:gpointer
         local FFileName	:gpointer

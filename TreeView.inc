@@ -15,22 +15,29 @@
 
     .proc TreeView_Show_PopUp_Menu_For_File 	,treeview:gpointer, event:gpointer,  pOfile:gpointer
         local menu:gpointer
-        local menuitem:gpointer
+        local menuitem:gpointer,result:gpointer
     .shadow
     
         mov menu , rv(gtk_menu_new)
         mov rax,pOfile
-        mov menuitem , rv(gtk_menu_item_new_with_label,"Remove from project")        
+        mov result ,rv(g_strconcat,"Remove '",[rax].OFile.FileName,"' from project", 0);
+		mov rax,pOfile
+        mov menuitem , rv(gtk_menu_item_new_with_label,result)    ;    "Remove from project"
+		g_free(result)
         invoke g_signal_connect_data,menuitem    ,str$("activate"),addr TreeView_PopUp_Menu_File_Remove_From_Project ,pOfile,0,0 
         invoke gtk_menu_shell_append,menu,menuitem
-        mov menuitem , rv(gtk_menu_item_new_with_label,"Rename")        
+         mov rax,pOfile
+        mov result ,rv(g_strconcat,"Rename '",[rax].OFile.FileName,"'",0);        
+        mov menuitem , rv(gtk_menu_item_new_with_label,result)  
+        g_free(result)      
         invoke g_signal_connect_data,menuitem    ,str$("activate") ,addr TreeView_PopUp_Menu_File_Rename ,pOfile,0,0 
         invoke gtk_menu_shell_append,menu,menuitem
             
         invoke gtk_widget_show_all,menu
-        invoke gdk_event_get_time,event
-        mov r11,rax
-        invoke gtk_menu_popup,menu, 0, 0, 0, 0, 0,r11
+        gtk_menu_popup_at_pointer(menu,event);
+        ;invoke gdk_event_get_time,event
+       ; mov r11,rax
+        ;invoke gtk_menu_popup,menu, 0, 0, 0, 0, 0,r11
     .endp    
     .proc TreeView_PopUp_Menu_File_Rename	  				, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
@@ -69,7 +76,7 @@
  		gtk_separator_menu_item_new proto
         mov menuitem , rv(gtk_separator_menu_item_new)        
         invoke gtk_menu_shell_append,menu,menuitem
-
+		comment @
         mov menuitem , rv(gtk_menu_item_new_with_label,"Add new assembly file (.asm)")        
         invoke g_signal_connect_data,menuitem    ,str$("activate") ,addr TreeView_PopUp_Menu_Directory_Add_New_ASM ,userdata,0,0 
         invoke gtk_menu_shell_append,menu,menuitem
@@ -108,34 +115,72 @@
         mov menuitem , rv(gtk_menu_item_new_with_label,"Add new file ")        
         invoke g_signal_connect_data,menuitem    ,str$("activate") ,addr TreeView_PopUp_Menu_Directory_Add_New_ANY ,userdata,0,0 
         invoke gtk_menu_shell_append,menu,menuitem
-
-;**********************************************************
-        mov menuitem , rv(gtk_separator_menu_item_new)        
-        invoke gtk_menu_shell_append,menu,menuitem
-        	m2m _FilesTypeListe,Settings_FilesTypeListe
-		.if _FilesTypeListe
-		 @@: 
-		   	mov rax,_FilesTypeListe    
-		   	mov rax,[rax] 
-		 	.if  rax
-		 		mov userdata,rax
-		 		Settings_Get_Files_Type(rax)
-		 		mov __addStr,rv(g_strconcat,str$("Add new "),TFile_Type_ST__Name,str$("  (*."),TFile_Type_ST_Extention,str$(") "),0)
-				mov menuitem , rv(gtk_menu_item_new_with_label,__addStr)        
-				invoke g_signal_connect_data,menuitem    ,str$("activate") ,addr TreeView_PopUp_Menu_Directory_Add_New_Files_Type ,userdata,0,0 
-				invoke gtk_menu_shell_append,menu,menuitem
-				invoke g_free ,__addStr
-		 		add _FilesTypeListe,8
-		 		jmp @B
-		 	.endif
+		@
+ ;       mov menuitem , rv(gtk_separator_menu_item_new)        
+  ;      invoke gtk_menu_shell_append,menu,menuitem
+        ;invoke g_hash_table_find, pFileTypeLst, addr TreeView_Show_PopUp_Menu_For_DirectoryCallBack, menu
+        TreeView_Show_PopUp_Menu_For_DirectoryCallBack PROTO  key:gpointer, value:gpointer, menu:gpointer
+		mov rax, pFileTypeOrder
+		.if rax
+		    mov r12, [rax]          
+		    mov r14d, dword ptr [rax + 8]      
+		    xor r11, r11             
+		    .while r11d < r14d
+		        mov rax, [r12 + r11*8] 
+		        xor rbx,rbx
+		        invoke TreeView_Show_PopUp_Menu_For_DirectoryCallBack, rbx, rax, menu
+		        inc r11
+		    .endw
 		.endif
-
-;***********************************************************
+	
         invoke gtk_widget_show_all,menu
         invoke gdk_event_get_time,event
         mov r11,rax
         invoke gtk_menu_popup,menu, 0, 0, 0, 0, 0,r11
     .endp   
+
+    .proc TreeView_Show_PopUp_Menu_For_DirectoryCallBack  uses rbx r11 r12 r13 r14 key:gpointer, value:gpointer, menu:gpointer;	, _menuitem:gpointer,  _userdata:gpointer
+        local menuitem:gpointer,result:gpointer,pExtCopy:gpointer
+        local ext_array:gpointer,pExtArray:gpointer,submenu:gpointer,subResult:gpointer,subMenuItem:gpointer
+    .shadow
+    	
+    	mov r12, value   
+		mov result, rv(g_strconcat, "Add new ", [r12].FILE_TYPESt.ID, " file", 0)
+		mov menuitem, rv(gtk_menu_item_new_with_label, result)
+		invoke g_free, result
+		invoke gtk_menu_shell_append, menu, menuitem
+
+		mov rax, [r12].FILE_TYPESt.Extensions
+		.if rax
+			mov pExtArray, rv(g_strsplit, rax, "|", -1)
+			mov rbx, pExtArray
+			.if rbx
+				mov submenu, rv(gtk_menu_new)
+				invoke gtk_menu_item_set_submenu, menuitem, submenu
+			@@:
+				mov r13, [rbx]  
+				.if r13
+					.if byte ptr [r13]
+						mov subResult, rv(g_strconcat, ".", r13, 0)
+						mov subMenuItem, rv(gtk_menu_item_new_with_label, subResult)
+						invoke g_free, subResult
+
+						mov pExtCopy, rv(g_strdup, r13)
+						invoke g_object_set_data_full, subMenuItem, "ext", pExtCopy, addr g_free
+						invoke g_signal_connect_data, subMenuItem, "activate", addr TreeView_PopUp_Menu_Directory_Add_New_Files_Type, value, 0, 0
+						invoke gtk_menu_shell_append, submenu, subMenuItem
+					.endif
+					add rbx, 8             
+					jmp @B    
+				.endif         
+					
+				invoke g_strfreev, pExtArray    
+			.endif
+		.endif
+		xor eax, eax 
+	
+     .endp   
+    
     .proc TreeView_PopUp_Menu_Project_Add_New_Directory	, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
     .shadow
@@ -381,13 +426,11 @@
                 .elseif BYTE PTR [RAX] == "D"
                 	m2m TreeView_Last_Dir,ltext
                     invoke TreeView_Show_PopUp_Menu_For_Directory,lwidget,levent,ltext
-                .elseif BYTE PTR [RAX] == "F"
-                	xor rax,rax
-                	mov TreeView_Last_Dir,rax                	
-                	mov rax,[rax].OFile.FileName
-                	mov lDataU,rax
-                	;msgbox "TreeView_On_button_press______event %s",lDataU
-                    invoke TreeView_Show_PopUp_Menu_For_File,lwidget,levent,lDataU
+                .elseif BYTE PTR [RAX] == "F"              	
+                	;mov rax,[rax].OFile.FileName
+                	;mov lDataU,rax
+                	mov rax,lDataU;OFile
+                	invoke TreeView_Show_PopUp_Menu_For_File,lwidget,levent,lDataU
                 .endif
                 ;invoke  g_free,lValue
             .endif                    
@@ -401,7 +444,7 @@
         local     pColumn:gpointer;
         local     pCellRenderer:gpointer;
     .shadow
-        ;;;;row-activated
+       ;;;;row-activated
         invoke g_signal_connect_data,pTreeView    ,str$("button-press-event")    ,addr TreeView_On_button_press_event,0,0,0     
         ;;;;
         invoke g_signal_connect_data,pTreeView    ,str$("row-activated")    ,addr TreeView_On_row_activated    ,0,0,0     
@@ -500,7 +543,7 @@
     .endp    
     .proc TreeView_Show_Directory , DirName_:gpointer
  	.shadow
-        invoke gtk_tree_store_append,WProjectTreeStore,addr TreeView_Dir_Iter,addr TreeView_Project_Iter
+       invoke gtk_tree_store_append,WProjectTreeStore,addr TreeView_Dir_Iter,addr TreeView_Project_Iter
         invoke gtk_tree_store_set,WProjectTreeStore		,addr TreeView_Dir_Iter,\
         						  TreeView_BMP_COLUMN	, Icons_FLDRC_PixBuf,\
         						  TreeView_TEXT_COLUMN	, DirName_,\

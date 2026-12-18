@@ -1,4 +1,5 @@
-.proto gtk_spin_button_get_value,gtk_widget_queue_draw
+.proto gtk_spin_button_get_value,gtk_widget_queue_draw,gtk_color_chooser_set_rgba,gtk_switch_set_active
+.proto vte_terminal_set_color_background,vte_terminal_set_color_cursor,vte_terminal_set_cursor_shape,vte_terminal_set_cursor_blink_mode
 
 
 cairo_set_font_size   PROTO :gpointer,:REAL8
@@ -23,6 +24,7 @@ cairo_show_text       PROTO :gpointer,:ptr
     pFileTypeLst      	gpointer 0    
     pFileTypeStrings   	gpointer 0      
     pFoldingLst      	gpointer 0
+    pFileTypeOrder	 	gpointer 0
     
 	FileTypeFileName	EQU	"FileType.lst"
 	FILE_TYPESt	STRUCT
@@ -39,13 +41,14 @@ cairo_show_text       PROTO :gpointer,:ptr
 		tab_mode				BYTE		1	;	enum IndentTabMode_RefuseTab,IndentTabMode_AllowTabs,IndentTabMode_TabsOnly
 		skip_regex 				gpointer	0 ;	skip preprocessor line like "#region" "#define" "IFDEF"
 		cont_regex				gpointer	0 ;line continuation (line joining): like "\" in asm and c and py, "_" in vb
+		FoldingID				gpointer	0	;Liste from id={ Indent  ((Default);assembly, c, xml, basic, ...}
 	FILE_TYPESt	ENDS
     DefaultContent label qword	
   ;			"ID",0		,"ProgrammingLanguage",0	,"Extensions",0				,"StyleScheme",0	,"icon",0		,"pFoldingList",0	,allow_mixed,0	,tab_mode	,0				,"skip_regex",0		,"cont_regex",0	
-		db "ASM",0		,"assembly",0				,"asm|s",0					,"assembly",0		,"asm.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
-		db "INCASM",0	,"assembly",0				,"inc|wedg",0				,"assembly",0		,"inc.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
-		db "C",0		,"c",0						,"c|cpp|cxx|dic|h|hpp|hh",0	,"c",0				,"c.svg",0		,"c",0				,TRUE,0			,IndentTabMode_AllowTabs,0	,"X|SKIP|^\s*#",0	,"X|CONT|\\$",0	
-		db "PYTHON",0	,"python",0					,"py|pyc|pyo|pyd|whl",0		,"classic-dark",0	,"Default",0	,"Indent",0			,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
+		db "Assembly Source",0	,"assembly",0				,"asm|s",0					,"assembly",0		,"asm.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
+		db "Assembly Include",0	,"assembly",0				,"inc|wedg",0				,"assembly",0		,"inc.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
+		db "C/C++",0				,"c",0						,"c|cpp|cxx|dic|h|hpp|hh",0	,"c",0				,"c.svg",0		,"c",0				,TRUE,0			,IndentTabMode_AllowTabs,0	,"X|SKIP|^\s*#",0	,"X|CONT|\\$",0	
+		db "Python",0			,"python",0					,"py|pyc|pyo|pyd|whl",0		,"classic-dark",0	,"Default",0	,"Indent",0			,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
 	DefaultContent_sz equ $-DefaultContent
 
    	  
@@ -151,7 +154,9 @@ cairo_show_text       PROTO :gpointer,:ptr
 				mov [r12].FILE_TYPESt.Extensions			,NextString(rcx,i,r15)
 				mov [r12].FILE_TYPESt.StyleScheme			,NextString(rcx,i,r15)
 				mov [r12].FILE_TYPESt.icon					,NextString(rcx,i,r15)
-				mov [r12].FILE_TYPESt.pFoldingList			,NextString(rcx,i,r15)
+				mov [r12].FILE_TYPESt.FoldingID				,NextString(rcx,i,r15)
+				mov [r12].FILE_TYPESt.pFoldingList			,rcx
+				
 				mov al,BYTE PTR [NextString(rcx,i,r15)]
 				mov [r12].FILE_TYPESt.allow_mixed			,al
 				mov al,BYTE PTR [NextString(rcx,i,r15)]
@@ -169,11 +174,10 @@ cairo_show_text       PROTO :gpointer,:ptr
 				.else
 					Get_Folding([r12].FILE_TYPESt.pFoldingList)
 					mov [r12].FILE_TYPESt.pFoldingList,rax
-				.endif
-
-;db "PYTHON",0	,"python",0					,"py|pyc|pyo|pyd|whl",0		,"classic",0		,"Default",0	,"Indent",0			,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0
-				
-				invoke g_hash_table_insert, pFileTypeLst,[r12].FILE_TYPESt.ID, r12		
+				.endif				
+				invoke g_hash_table_insert, pFileTypeLst,[r12].FILE_TYPESt.ID, r12	
+				.proto g_ptr_array_add,g_ptr_array_new
+				invoke g_ptr_array_add, pFileTypeOrder, r12
 			.endw
 		.endif
 		invoke g_free,pfname	
@@ -194,6 +198,7 @@ cairo_show_text       PROTO :gpointer,:ptr
 		.if !pFoldingLst
 			invoke g_hash_table_new_full, addr g_str_hash, addr g_str_equal, 0, addr Free_FoldingLst
 			mov pFoldingLst, rax
+			mov pFileTypeOrder, rv(g_ptr_array_new) ; مصفوفة لحفظ ترتيب الإضافة
 		.endif
 		.if !pFileTypeLst
 			invoke g_hash_table_new_full, addr g_str_hash, addr g_str_equal, 0, addr Free_FileTypeLst
@@ -277,8 +282,153 @@ cairo_show_text       PROTO :gpointer,:ptr
 		xor eax, eax                  
 	.endp
 
+include vte_colors.asm
+.data
+		Wft_pFoldingList	gpointer	0
+		Wft_allow_mixed		gpointer	0
+		Wft_tab_mode		gpointer	0
+		Wft_skip_regex		gpointer	0
+		Wft_cont_regex		gpointer	0
+
+	.proc Init_FilesTypes
+		local lbuilder:gpointer
+		local _err:gpointer,dir:gpointer
+		.shadow
+		mov _err,0
+		mov lbuilder,rv(gtk_builder_new)
+		invoke gtk_builder_add_from_string,lbuilder,addr preferencesInterface,preferencesInterface_sz,addr _err
+		invoke Init_VteControls, lbuilder
+
+		Helpers_signal_connect_dataExData	lbuilder,"vte_bg_preview"	,"draw"		,on_draw_vte_bg_preview			,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,"vte_cursor_preview"	,"draw"		,on_draw_vte_cursor_preview		,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,"BG_color"		,"color-set"	,on_vte_bg_color_set			,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,"cursor_color"		,"color-set"	,on_vte_cursor_color_set		,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,"cursor_shape"		,"changed"	,on_vte_cursor_shape_changed		,lbuilder
+		Helpers_signal_connect_dataExData	lbuilder,"cursor_blnkMode"	,"changed"	,on_vte_cursor_blink_changed		,lbuilder
+		
+		Helpers_signal_connect_dataExData	lbuilder,"ft_selector_combo","changed"	,On_WFileType_EN_TypeName_changed	,lbuilder
 
 
+		mov   	WFileType        	,rv(gtk_builder_get_object, lbuilder,str$("preferences_dialog"));
+		mov   	CB_StyleCh        	,rv(gtk_builder_get_object, lbuilder,str$("ft_StyleScheme"))
+		mov 	CB_ProgLang     	,rv(gtk_builder_get_object, lbuilder,str$("ft_ProgrammingLanguage"))
+		mov 	CB_Icon     		,rv(gtk_builder_get_object, lbuilder,str$("ft_icon"))
+		mov 	EN_TypeName    		,rv(gtk_builder_get_object, lbuilder,str$("ft_selector_combo"))
+		mov 	EN_Extention    	,rv(gtk_builder_get_object, lbuilder,str$("ft_Extensions"))
+		mov 	wft_pFoldingList   	,rv(gtk_builder_get_object, lbuilder,str$("ft_pFoldingList"))
+		mov 	wft_allow_mixed    	,rv(gtk_builder_get_object, lbuilder,str$("ft_allow_mixed"))
+		mov 	wft_tab_mode    	,rv(gtk_builder_get_object, lbuilder,str$("ft_tab_mode"))
+		mov 	wft_skip_regex    	,rv(gtk_builder_get_object, lbuilder,str$("ft_skip_regex"))
+		mov 	wft_cont_regex    	,rv(gtk_builder_get_object, lbuilder,str$("ft_cont_regex"))
+		
+		
+		
+		
+		
+		
+		
+		invoke g_hash_table_find, pFileTypeLst, addr FileTypeListeCallback, EN_TypeName
+		
+		gtk_source_style_scheme_manager_get_scheme_ids(GGtkSourceStyleSchemeManager)
+		@@: 
+			.if gpointer ptr [rax]
+				pushrax
+					invoke gtk_combo_box_text_append,CB_StyleCh,0,[rax] 	;
+				poprax
+				add rax,sizeof gpointer
+				jmp @B
+			.endif
+		gtk_source_language_manager_get_language_ids(GGtkSourceLanguageManager)
+		@@: 
+			.if  gpointer ptr [rax]
+				pushrax
+					invoke gtk_combo_box_text_append,CB_ProgLang,0,[rax] 
+				poprax
+				add rax,sizeof gpointer
+				jmp @B
+			.endif
+         invoke g_dir_open,IconsPath, 0, addr _err;
+           	 mov dir,rax
+		 @@: 
+		   	g_dir_read_name(dir)     
+		 	.if  rax
+		 		gtk_combo_box_text_append(CB_Icon,0,rax)
+		 		jmp @B
+		 	.endif
+		 	gtk_combo_box_set_active(CB_ProgLang,0)
+		gtk_combo_box_set_active(CB_StyleCh,0)			
+		gtk_combo_box_set_active(CB_Icon,0)			
+		gtk_combo_box_set_active(EN_TypeName,0)	
+		
+		invoke gtk_window_set_modal,WFileType,GTK_DIALOG_MODAL
+		invoke gtk_dialog_run,WFileType
+		invoke gtk_widget_destroy,WFileType
+		invoke g_object_unref,lbuilder
+
+		invoke _Save_Setting
+	.endp
+	.proc FileTypeListeCallback  uses rbx r12 r13 key:gpointer, value:gpointer, EN_TypeName_:gpointer
+		local ext_array:gpointer
+		local szPtrId[32]:byte
+	.shadow	
+		mov r12, value        
+		mov rcx ,[r12].FILE_TYPESt.Extensions
+		g_snprintf( addr szPtrId, 32, "%llx", r12)
+		g_printf("gtk_combo_box_text_insert %s\n",addr szPtrId)
+		gtk_combo_box_text_insert(EN_TypeName_, 0, addr szPtrId	, [r12].FILE_TYPESt.ID)
+		xor eax, eax                  
+	.endp
+
+	.proc FilesTypes_Exist_Name , Name1:gpointer
+		local _FilesTypeListe:gpointer
+	.shadow
+		m2m _FilesTypeListe,Settings_FilesTypeListe
+		.if _FilesTypeListe==0
+			xor rax,rax
+			ret
+		.else
+			@@:
+			mov rax,_FilesTypeListe
+			mov rax,gpointer ptr [rax]
+		 	.if rax
+				.if rv(g_strcmp0,rax,Name1) == 0  
+					mov rax,TRUE
+		 			ret
+		 		.endif
+				add _FilesTypeListe	,sizeof gpointer   			 			
+				jmp @B
+			.endif			
+		.endif
+		xor rax,rax
+		ret
+	.endp
+	.proc On_WFileType_EN_TypeName_changed uses rbx pComboBox:qword, pUserData:qword
+    	LOCAL pMyObject:qword
+    	invoke gtk_combo_box_get_active_id, pComboBox
+    	.if rax != 0
+    		mov r12,rax
+       		invoke g_ascii_strtoull, r12, 0, 16
+        	mov r12, rax
+		    .if r12 != 0
+		    	gtk_combo_box_set_active(CB_ProgLang,rv(get_combo_box_index_by_value,CB_ProgLang, [r12].FILE_TYPESt.ProgrammingLanguage))
+		    	gtk_combo_box_set_active(CB_StyleCh,rv(get_combo_box_index_by_value,CB_StyleCh,  [r12].FILE_TYPESt.StyleScheme))
+				gtk_combo_box_set_active(CB_Icon,rv(get_combo_box_index_by_value,CB_Icon,  [r12].FILE_TYPESt.Icon))
+				gtk_entry_set_text(EN_Extention,  [r12].FILE_TYPESt.Extensions)
+				;gtk_entry_set_text(wft_pFoldingList,  [r12].FILE_TYPESt.pFoldingList)
+				gtk_entry_set_text(wft_skip_regex,  [r12].FILE_TYPESt.skip_regex)
+				gtk_entry_set_text(wft_cont_regex,  [r12].FILE_TYPESt.cont_regex)
+				gtk_switch_set_active(wft_allow_mixed, [r12].FILE_TYPESt.allow_mixed);		
+				gtk_combo_box_set_active(wft_tab_mode, [r12].FILE_TYPESt.tab_mode)															
+		    .endif
+		.endif
+		
+
+		
+		
+	.endp
+
+;**************************************************************************************************************************
+comment é
 	.proc Init_FilesTypes
 		local lbuilder:gpointer
 		local _err:gpointer
@@ -318,204 +468,6 @@ cairo_show_text       PROTO :gpointer,:ptr
 .const
     d_zero   REAL8 0.0
     d_65535  REAL8 65535.0
-
-
-	.proc spin_norm_65535, b:gpointer, _name:gpointer
-		local sb:gpointer
-	.shadow
-		mov sb, rv(gtk_builder_get_object, b, _name)
-		invoke gtk_spin_button_get_value,sb
-		comisd xmm0, FP8(0.0)		;  if (v < 0.0) v = 0.0;
-		jae @F                              
-		xorpd xmm0, xmm0                     
-	@@:
-		movsd xmm1, FP8(65535.0)		; if (v > 65535.0) v = 65535.0;
-		comisd xmm0, xmm1
-		jbe @F                              
-		movsd xmm0, xmm1                    
-	@@:
-		divsd xmm0, xmm1        ; return v / 65535.0;
-	.endp
-	.proc draw_checker_and_text, cr:gpointer, w:sdword, h:sdword, sample:gpointer
-		local x:sdword, y:sdword
-		local _dx:real8, dy:real8, ty:real8
-	.shadow
-		mov y, 0
-		.while 1
-		    mov eax, y
-		    .break .if eax >= h             
-		    mov x, 0
-		    .while 1
-		        mov eax, x
-		        .break .if eax >= w         
-		        mov eax, x
-		        shr eax, 3                  
-		        mov ecx, y
-		        shr ecx, 3                  
-		        add eax, ecx                
-		        test eax, 1                 
-		        .if ZERO?                   
-		            cairo_set_source_rgb(cr, FP8(0.22), FP8(0.24), FP8(0.28))
-		        .else
-		            cairo_set_source_rgb(cr, FP8(0.78), FP8(0.80), FP8(0.84))
-		        .endif
-		        cvtsi2sd xmm0, x
-		        movsd _dx, xmm0
-		        cvtsi2sd xmm1, y
-		        movsd dy, xmm1
-		        cairo_rectangle(cr, _dx, dy, FP8(8.0), FP8(8.0))
-		        cairo_fill(cr)
-		        add x, 8                   
-		    .endw
-		    add y, 8                         
-		.endw
-		cairo_select_font_face(cr, "Monospace", 0, 1)
-		cairo_set_font_size(cr, FP8(15.0))
-		cairo_set_source_rgba(cr, FP8(1.0), FP8(0.90), FP8(0.35), FP8(0.95))
-		cvtsi2sd xmm0, h
-		mulsd    xmm0, FP8(0.62)
-		movsd    ty, xmm0
-		cairo_move_to(cr, FP8(12.0), ty)
-		cairo_show_text(cr, sample)
-	.endp
-
-.proc on_draw_vte_bg_preview, widget:gpointer, cr:gpointer, b:gpointer
-		local w:sdword, h:sdword
-		local wd:real8, hd:real8
-		local r:REAL8, g:REAL8, _bl:REAL8, a:REAL8
-		.shadow
-		mov w, rvI4(gtk_widget_get_allocated_width, widget)
-		mov h, rvI4(gtk_widget_get_allocated_height, widget)
-		draw_checker_and_text(cr, w, h, "MOV RAX, [RSP+16]")
-		movsd r , rvR8(spin_norm_65535, b, "BG_red")
-		movsd g , rvR8(spin_norm_65535, b, "BG_green")
-		movsd _bl, rvR8(spin_norm_65535, b, "BG_blue")
-		movsd a , rvR8(spin_norm_65535, b, "BG_alpha")
-		cvtsi2sd xmm0, w
-		movsd wd, xmm0
-		cvtsi2sd xmm0, h
-		movsd hd, xmm0
-		cairo_set_source_rgba(cr, r, g, _bl, a)
-		cairo_rectangle(cr, FP8(0.0), FP8(0.0), wd, hd)
-		cairo_fill(cr)
-		mov rax, FALSE
-	.endp
-	.proc on_draw_vte_cursor_preview, widget:gpointer, cr:gpointer, b:gpointer
-		local w:sdword, h:sdword, shape:sdword, shape_cmb:gpointer
-		local wd:real8, hd:real8, y25:real8, y50:real8, y64:real8, y72:real8
-		local r:REAL8, g:REAL8, _bl:REAL8, a:REAL8
-		local _st:sdword
-		.shadow
-		mov w, rvI4(gtk_widget_get_allocated_width, widget)
-		mov h, rvI4(gtk_widget_get_allocated_height, widget)
-		cvtsi2sd xmm0, w
-		movsd wd, xmm0
-		cvtsi2sd xmm0, h
-		movsd hd, xmm0
-
-		movsd xmm0, hd
-		mulsd xmm0, FP8(0.25)
-		movsd y25, xmm0
-		movsd xmm0, hd
-		mulsd xmm0, FP8(0.50)
-		movsd y50, xmm0
-		movsd xmm0, hd
-		mulsd xmm0, FP8(0.64)
-		movsd y64, xmm0
-		movsd xmm0, hd
-		mulsd xmm0, FP8(0.72)
-		movsd y72, xmm0
-
-		cairo_set_source_rgb(cr, FP8(0.10), FP8(0.11), FP8(0.14))
-		cairo_rectangle(cr, FP8(0.0), FP8(0.0), wd, hd)
-		cairo_fill(cr)
-
-		cairo_select_font_face(cr, "Monospace", 0, 1)
-		cairo_set_font_size(cr, FP8(16.0))
-		cairo_set_source_rgb(cr, FP8(0.90), FP8(0.92), FP8(0.95))
-		cairo_move_to(cr, FP8(14.0), y64)
-		cairo_show_text(cr, "abc_123")
-
-		movsd r  , rvR8(spin_norm_65535, b, "cursor_red")
-		movsd g  , rvR8(spin_norm_65535, b, "cursor_green")
-		movsd _bl, rvR8(spin_norm_65535, b, "cursor_blue")
-		movsd a  , rvR8(spin_norm_65535, b, "cursor_alpha")
-
-		mov shape_cmb, rv(gtk_builder_get_object, b, "cursor_shape")
-		mov shape, rvI4(gtk_combo_box_get_active, shape_cmb)
-
-		cairo_set_source_rgba(cr, r, g, _bl, a)
-		.if shape == 1
-			cairo_rectangle(cr, FP8(50.0), y25, FP8(2.5), y50)
-		.elseif shape == 2
-			cairo_rectangle(cr, FP8(50.0), y72, FP8(10.0), FP8(3.0))
-		.else
-			cairo_rectangle(cr, FP8(50.0), y25, FP8(10.5), y50)
-		.endif
-		cairo_fill(cr)
-		
-		
-		
-		
-		mov rax, FALSE
-	.endp	
-	.proc on_draw_vte_cursor_preview2 ,widget:gpointer,cr:gpointer,b:gpointer
-		local w,h,shape,shape_cmb:gpointer
-		local r:REAL8,g:REAL8,_bl:REAL8,a:REAL8,_cx:REAL8
-		local _st:sdword
-		.shadow
-    	mov w 	,rvI4(gtk_widget_get_allocated_width,widget)
-    	mov h 	,rvI4(gtk_widget_get_allocated_height,widget)
-		cairo_set_source_rgb(cr, FP8(0.10),FP8(0.11),FP8(0.14))
-		cairo_rectangle(cr, FP8(0.0),FP8(0.0), w, h)
-		cairo_fill(cr)
-		
-		cairo_select_font_face(cr, "Monospace", 0,1 );CAIRO_FONT_SLANT_NORMAL,CAIRO_FONT_WEIGHT_BOLD
-		cairo_set_font_size(cr, 16.0);
-		cairo_set_source_rgb(cr, 0.90, 0.92, 0.95);
-		cairo_move_to(cr, 14.0,MulSdR8(h,0.64) );
-		cairo_show_text(cr, "abc_123");
-		
-		movsd r 	,rvR8( spin_norm_65535,b, "cursor_red")
-    	movsd g 	,rvR8( spin_norm_65535,b, "cursor_green")
-    	movsd _bl 	,rvR8( spin_norm_65535,b, "cursor_blue")
-    	movsd a 	,rvR8( spin_norm_65535,b, "cursor_alpha")
-
-		mov shape_cmb ,rv(gtk_builder_get_object,b, "cursor_shape")
-		mov shape ,rvI4(gtk_combo_box_get_active,shape_cmb)
-
-		cairo_set_source_rgba(cr, r, g, _bl, a);
-		.if (shape == 1) 
-		    cairo_rectangle(cr, 50.0,MulSdR8(h,0.25) , 2.5,MulSdR8(h,0.50) );
-		.elseif (shape == 2) 
-		    cairo_rectangle(cr, 50.0,MulSdR8(h,0.72), 10.0, 3.0);
-		.else 
-		    cairo_rectangle(cr, 50.0, MulSdR8(h,0.25), 10.5,MulSdR8(h,0.50));
-		.endif
-		cairo_fill(cr);
-		
-		mov rax, FALSE;
-	.endp
-	 
-	.proc on_vte_bg_color_changed, widget:gpointer, user_data:gpointer
-		local area:gpointer
-		.shadow
-g_printf("on_vte_bg_color_changed\n")
-		mov area, rv(gtk_builder_get_object, user_data, "vte_bg_preview")
-		gtk_widget_queue_draw(area)
-	.endp
-	.proc on_vte_cursor_color_changed, widget:gpointer, user_data:gpointer
-		local area:gpointer
-	.shadow
-g_printf("on_vte_cursor_color_changed\n")
-		mov area, rv(gtk_builder_get_object, user_data, "vte_cursor_preview")
-		gtk_widget_queue_draw(area)
-	.endp
-	
-	.DATA
-	    FileTypeInterface label qword
-	    incbin <FileType.glade>
-	    FileTypeInterface_sz equ $-FileTypeInterface
 
 
 	.proc Init_FilesTypes2
@@ -604,40 +556,6 @@ g_printf("on_vte_cursor_color_changed\n")
 
 	RET
 	.endp 
-	.proc FilesTypes_Exist_Name , Name1:gpointer
-		local _FilesTypeListe:gpointer
-	.shadow
-		m2m _FilesTypeListe,Settings_FilesTypeListe
-		.if _FilesTypeListe==0
-			xor rax,rax
-			ret
-		.else
-			@@:
-			mov rax,_FilesTypeListe
-			mov rax,gpointer ptr [rax]
-		 	.if rax
-				.if rv(g_strcmp0,rax,Name1) == 0  
-					mov rax,TRUE
-		 			ret
-		 		.endif
-				add _FilesTypeListe	,sizeof gpointer   			 			
-				jmp @B
-			.endif			
-		.endif
-		xor rax,rax
-		ret
-	.endp
-
-
-	.proc On_WFileType_EN_TypeName_changed
-		invoke gtk_combo_box_text_get_active_text,EN_TypeName
-		Settings_Get_Files_Type(rax)
-		
-		gtk_combo_box_set_active(CB_ProgLang,rv(get_combo_box_index_by_value,CB_ProgLang, TFile_Type_ST_ProgrammingLanguage))
-		gtk_combo_box_set_active(CB_StyleCh,rv(get_combo_box_index_by_value,CB_StyleCh, TFile_Type_ST_StyleScheme))
-		gtk_combo_box_set_active(CB_Icon,rv(get_combo_box_index_by_value,CB_Icon, TFile_Type_ST_Icon))
-		gtk_entry_set_text(EN_Extention, TFile_Type_ST_Extention)
-	.endp
 	.proc On_WFileType_BTN_Add_clicked
 		local ftname:gpointer
     		mov ftname,rv( user_input_box,".Input the new File type Name:","New file type")
@@ -678,7 +596,7 @@ g_printf("on_vte_cursor_color_changed\n")
 		RET
 	.endp
 	     
-	     
+	    é 
 	.DATA
 	    preferencesInterface label qword
 	    incbin <preferences.glade>

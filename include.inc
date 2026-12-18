@@ -146,7 +146,7 @@ _GdkRectangle	ends
 		mov rcx,sizeof gpointer
 		mul rcx
 		mov byte_,rax
-		mov newLDatas,rv(g_malloc,byte_)
+		mov newLDatas,rv(g_malloc0,byte_)
 		mov rcx,old_Datas
 		mov rdx,newLDatas
 		.if Nold_Datas

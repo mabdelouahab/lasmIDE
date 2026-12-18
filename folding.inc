@@ -171,25 +171,7 @@
 		invoke cairo_stroke,lcr     
 		invoke gdk_pixbuf_get_from_surface,lsurface,0,0,__w,__h
 	.endp 
-	.proc place_mark , ltb:gpointer,lln:guint,lNmark:gint
-		local __iter:GtkTextIter
-	.shadow
- 
-		invoke gtk_text_buffer_get_iter_at_line,ltb,addr __iter,lln
-		.if lNmark == fold_plus
-		    invoke gtk_source_buffer_create_source_mark,ltb,0,"+",addr __iter
-		    invoke gtk_text_mark_set_visible,rax,TRUE
-		.elseif lNmark == fold_minus
-		    invoke gtk_source_buffer_create_source_mark,ltb,0,"-",addr __iter
-			invoke gtk_text_mark_set_visible,rax,TRUE
-		.elseif lNmark == fold_vert
-		    invoke gtk_source_buffer_create_source_mark,ltb,0,"|",addr __iter
-			invoke gtk_text_mark_set_visible,rax,TRUE
-		.elseif lNmark == fold_end
-		    invoke gtk_source_buffer_create_source_mark,ltb,0,".",addr __iter
-			invoke gtk_text_mark_set_visible,rax,TRUE
-		.endif
-	.endp 
+	
 	.proc place_mark_SEx , ltb:gpointer,lln:guint,l_S_mark:gpointer,lNmark:gint,Startiter:gpointer,lv:gpointer 
 		local __iter:GtkTextIter
 		local priority:gint	
@@ -457,120 +439,10 @@
 	.endp	
 
 	
-	 .proc get_line_indent0, text:qword, support_tab:byte
-		.if rdi == 0
-		    mov eax, -1
-		    ret
-		.endif
 
-		xor ecx, ecx        ; tabs = 0 
-		xor edx, edx        ; spaces = 0
-		mov rax, rdi        ; pointer to txt
-
-		@@:
-		    .if byte ptr [rax] == " "
-		        inc edx
-		    .elseif byte ptr [rax] == 09h
-		        inc ecx
-		    .else
-		        jmp @F
-		    .endif
-		    inc rax          
-		    jmp @B
-		@@:
-		.if byte ptr [rax] == 0 || byte ptr [rax] == 0ah || byte ptr [rax] == 0dh
-		    mov eax, 65535
-		    ret
-		.endif
-		.if (!sil && ecx > 0) || (edx > 0 && ecx > 0) || (edx >= 65535 || ecx > 32767)
-		    mov eax, -1
-		    ret
-		.endif
-
-		mov eax, ecx
-		shl eax, 16
-		or  eax, edx
-		ret
-	.endp
-	
 	enum IndentTabMode_RefuseTab,IndentTabMode_AllowTabs,IndentTabMode_TabsOnly
 	; get_line_indent Win/Linux:
 	; text (qword) - مؤشر بداية السطر
 	; tab_mode (byte: IndentTabMode_RefuseTab=no tabs, IndentTabMode_AllowTabs=allow tabs, IndentTabMode_TabsOnly=tabs only)
 	; allow_mixed (byte: FALSE=forbid mixing, TRUE=allow mixing)
 	; tab_width (dword: 0=keep raw counts, >0=convert tabs to spaces using this width)
-	.proc get_line_indent1 uses rbx r12 , text:qword, tab_mode:byte, allow_mixed:byte, tab_width:dword, _iter:qword, buffer:qword
-	.shadow
-		.if text == 0
-		    mov eax, -1
-		    ret
-		.endif
-		mov r12, _iter
-		mov r8, text         ; r8 = مؤشر القراءة المتحرك في النص
-		mov r9d, tab_width  ; r9d = tab_width
-		xor r10d, r10d      ; r10d = عدد المسافات الخام (raw spaces)
-		xor r11d, r11d      ; r11d = عدد القفزات الخام (raw tabs)
-		xor ecx, ecx        ; ecx = العمود البصري المحسوب (visual column)
-		@@:
-		    mov al, byte ptr [r8]
-		    .if al == " "
-		        .if tab_mode == IndentTabMode_TabsOnly            ; وضع إجبارية القفز يرفض المسافات
-		            mov eax, -1
-		            ret
-		        .endif
-		        inc r10d
-		        inc ecx
-		    .elseif al == 09h
-		        .if tab_mode == IndentTabMode_RefuseTab            ; وضع منع القفز يرفض \t
-		            mov eax, -1
-		            ret
-		        .endif
-		        inc r11d
-		        .if r9d > 0             ; حساب العمود البصري: col = col + W - (col % W)
-		            mov eax, ecx
-		            xor edx, edx
-		            div r9d             ; edx = col % W
-		            mov eax, r9d
-		            sub eax, edx        ; eax = W - (col % W)
-		            add ecx, eax
-		        .endif
-		    .else
-		        jmp @F
-		    .endif
-		    inc r8
-		    jmp @B
-		@@:
-		.if al == 0 || al == 0ah || al == 0dh		; 1. التحقق من الأسطر الفارغة أو التي تحتوي على مسافات بيضاء فقط
-		    mov eax, 65535
-		    ret
-		.endif
-		.if !allow_mixed && r10d > 0 && r11d > 0		; 2. التحقق من شرط منع الخلط (إذا وجد الاثنان معاً)
-		    mov eax, -1
-		    ret
-		.endif
-		.if r9d > 0		; 3. إرجاع النتيجة حسب وضع tab_width
-		    .if ecx >= 65535
-		        mov eax, -1
-		        ret
-		    .endif
-		    mov ebx, ecx		    ; حفظ العمق المحسوب بالمسافات الصافية
-		.else
-		    .if r10d >= 65535 || r11d > 32767
-		        mov eax, -1
-		        ret
-		    .endif
-		    mov ebx, r11d		    ; حفظ التنسيق المزدوج القديم (Tabs في الأعلى، Spaces في الأسفل)
-		    shl ebx, 16
-		    or  ebx, r10d
-		.endif
-		mov rax, r8
-		sub rax, text  ; rax = عدد الأحرف الفعلية من بداية السطر
-		invoke gtk_text_iter_forward_chars, r12, rax
-		invoke gtk_source_buffer_iter_has_context_class, buffer, r12, addr context_class_comment
-        .if eax != 0
-        	mov eax, 65535            ; السطر يبدأ بتعليق
-        .else
-			mov eax,ebx
-        .endif
-		ret
-	.endp

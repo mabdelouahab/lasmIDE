@@ -1,6 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 0.99.8 -->
 <!-- Generated with glade 3.38.2 -->
 <interface>
+  <!-- interface-name FileType.glade -->
   <requires lib="gtk+" version="3.24"/>
   <object class="GtkDialog" id="DLG_FileType">
     <property name="can-focus">False</property>
@@ -14,17 +16,17 @@
           <object class="GtkButtonBox">
             <property name="can-focus">False</property>
             <property name="hexpand">True</property>
-            <property name="vexpand">True</property>
             <property name="layout-style">end</property>
+            <property name="vexpand">True</property>
             <child>
               <object class="GtkButton" id="BTN_OK">
-                <property name="label">gtk-add</property>
-                <property name="visible">True</property>
                 <property name="can-focus">True</property>
-                <property name="receives-default">True</property>
                 <property name="hexpand">True</property>
+                <property name="label">gtk-add</property>
+                <property name="receives-default">True</property>
                 <property name="use-stock">True</property>
-                <signal name="clicked" handler="On_WFileType_BTN_Add_clicked" swapped="no"/>
+                <property name="visible">True</property>
+                <signal name="clicked" handler="On_WFileType_BTN_Add_clicked"/>
               </object>
               <packing>
                 <property name="expand">True</property>
@@ -34,13 +36,13 @@
             </child>
             <child>
               <object class="GtkButton" id="BTN_remove">
-                <property name="label">gtk-remove</property>
-                <property name="visible">True</property>
                 <property name="can-focus">True</property>
-                <property name="receives-default">True</property>
                 <property name="hexpand">True</property>
+                <property name="label">gtk-remove</property>
+                <property name="receives-default">True</property>
                 <property name="use-stock">True</property>
-                <signal name="clicked" handler="On_WFileType_BTN_Remove_clicked" swapped="no"/>
+                <property name="visible">True</property>
+                <signal name="clicked" handler="On_WFileType_BTN_Remove_clicked"/>
               </object>
               <packing>
                 <property name="expand">True</property>
@@ -50,13 +52,13 @@
             </child>
             <child>
               <object class="GtkButton" id="BTN_Save">
-                <property name="label">gtk-save</property>
-                <property name="visible">True</property>
                 <property name="can-focus">True</property>
-                <property name="receives-default">True</property>
                 <property name="hexpand">True</property>
+                <property name="label">gtk-save</property>
+                <property name="receives-default">True</property>
                 <property name="use-stock">True</property>
-                <signal name="clicked" handler="On_WFileType_BTN_Save_clicked" swapped="no"/>
+                <property name="visible">True</property>
+                <signal name="clicked" handler="On_WFileType_BTN_Save_clicked"/>
               </object>
               <packing>
                 <property name="expand">True</property>
@@ -66,13 +68,13 @@
             </child>
             <child>
               <object class="GtkButton" id="BTN_Close">
-                <property name="label">gtk-close</property>
-                <property name="visible">True</property>
                 <property name="can-focus">True</property>
-                <property name="receives-default">True</property>
                 <property name="hexpand">True</property>
+                <property name="label">gtk-close</property>
+                <property name="receives-default">True</property>
                 <property name="use-stock">True</property>
-                <signal name="clicked" handler="On_WFileType_BTN_Close_clicked" swapped="no"/>
+                <property name="visible">True</property>
+                <signal name="clicked" handler="On_WFileType_BTN_Close_clicked"/>
               </object>
               <packing>
                 <property name="expand">True</property>
@@ -90,14 +92,14 @@
         <child>
           <!-- n-columns=2 n-rows=5 -->
           <object class="GtkGrid">
-            <property name="visible">True</property>
             <property name="can-focus">False</property>
-            <property name="row-spacing">1</property>
             <property name="column-spacing">2</property>
+            <property name="row-spacing">1</property>
+            <property name="visible">True</property>
             <child>
               <object class="GtkEntry" id="EN_Extention">
-                <property name="visible">True</property>
                 <property name="can-focus">True</property>
+                <property name="visible">True</property>
               </object>
               <packing>
                 <property name="left-attach">1</property>
@@ -106,9 +108,9 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="label" translatable="yes">	Type Name 	</property>
+                <property name="visible">True</property>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -117,9 +119,9 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="label" translatable="yes">	Programming Lang 	</property>
+                <property name="visible">True</property>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -128,9 +130,9 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="label" translatable="yes">	style-scheme	</property>
+                <property name="visible">True</property>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -139,9 +141,9 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="label" translatable="yes">	Extention</property>
+                <property name="visible">True</property>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -150,9 +152,9 @@
             </child>
             <child>
               <object class="GtkComboBoxText" id="CB_StyleCh">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="has-entry">True</property>
+                <property name="visible">True</property>
                 <child internal-child="entry">
                   <object class="GtkEntry">
                     <property name="can-focus">False</property>
@@ -167,9 +169,9 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="label" translatable="yes">	Icon File name	</property>
+                <property name="visible">True</property>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -178,9 +180,9 @@
             </child>
             <child>
               <object class="GtkComboBoxText" id="CB_Icon">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="has-entry">True</property>
+                <property name="visible">True</property>
                 <child internal-child="entry">
                   <object class="GtkEntry">
                     <property name="can-focus">False</property>
@@ -194,12 +196,12 @@
             </child>
             <child>
               <object class="GtkComboBoxText" id="EN_TypeName">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
+                <property name="has-entry">True</property>
                 <property name="hexpand">True</property>
                 <property name="vexpand">True</property>
-                <property name="has-entry">True</property>
-                <signal name="changed" handler="On_WFileType_EN_TypeName_changed" swapped="no"/>
+                <property name="visible">True</property>
+                <signal name="changed" handler="On_WFileType_EN_TypeName_changed"/>
                 <child internal-child="entry">
                   <object class="GtkEntry">
                     <property name="can-focus">False</property>
@@ -213,9 +215,9 @@
             </child>
             <child>
               <object class="GtkComboBoxText" id="CB_ProgLang">
-                <property name="visible">True</property>
                 <property name="can-focus">False</property>
                 <property name="has-entry">True</property>
+                <property name="visible">True</property>
                 <child internal-child="entry">
                   <object class="GtkEntry">
                     <property name="can-focus">False</property>

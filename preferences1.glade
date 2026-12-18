@@ -1,0 +1,1089 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk+" version="3.20"/>
+
+  <!-- Adjustments -->
+  <object class="GtkAdjustment" id="adj_tab_width">
+    <property name="lower">1</property>
+    <property name="upper">32</property>
+    <property name="step_increment">1</property>
+    <property name="page_increment">4</property>
+    <property name="value">4</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_bg_r">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">4096</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_bg_g">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">4096</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_bg_b">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">8192</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_bg_a">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">52428</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_cur_r">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">65535</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_cur_g">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">43690</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_cur_b">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">0</property>
+  </object>
+
+  <object class="GtkAdjustment" id="adj_cur_a">
+    <property name="lower">0</property>
+    <property name="upper">65535</property>
+    <property name="step_increment">256</property>
+    <property name="page_increment">4096</property>
+    <property name="value">65535</property>
+  </object>
+
+  <object class="GtkDialog" id="preferences_dialog">
+    <property name="can_focus">False</property>
+    <property name="title" translatable="yes">Preferences</property>
+    <property name="modal">True</property>
+    <property name="window_position">center-on-parent</property>
+    <property name="default_width">840</property>
+    <property name="default_height">600</property>
+    <property name="type_hint">dialog</property>
+    <child internal-child="vbox">
+      <object class="GtkBox" id="dialog_vbox">
+        <property name="visible">True</property>
+        <property name="can_focus">False</property>
+        <property name="orientation">vertical</property>
+        <child>
+          <object class="GtkBox" id="content_hbox">
+            <property name="visible">True</property>
+            <property name="can_focus">False</property>
+            <property name="hexpand">True</property>
+            <property name="vexpand">True</property>
+
+            <!-- Sidebar -->
+            <child>
+              <object class="GtkStackSidebar" id="prefs_sidebar">
+                <property name="visible">True</property>
+                <property name="can_focus">False</property>
+                <property name="stack">prefs_stack</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="position">0</property>
+              </packing>
+            </child>
+
+            <!-- Stack inside ScrolledWindow -->
+            <child>
+              <object class="GtkScrolledWindow" id="prefs_scrolled">
+                <property name="visible">True</property>
+                <property name="can_focus">True</property>
+                <property name="hexpand">True</property>
+                <property name="vexpand">True</property>
+                <property name="hscrollbar_policy">never</property>
+                <child>
+                  <object class="GtkStack" id="prefs_stack">
+                    <property name="visible">True</property>
+                    <property name="can_focus">False</property>
+                    <property name="transition_type">slide-up-down</property>
+
+                    <!-- ================= 1. GENERAL ================= -->
+                    <child>
+                      <object class="GtkBox" id="page_general">
+                        <property name="visible">True</property>
+                        <property name="can_focus">False</property>
+                        <property name="border_width">18</property>
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">16</property>
+                        <child>
+                          <object class="GtkLabel" id="lbl_sec_general">
+                            <property name="visible">True</property>
+                            <property name="halign">start</property>
+                            <property name="label" translatable="yes">General</property>
+                            <attributes>
+                              <attribute name="weight" value="bold"/>
+                            </attributes>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="row_load_last_project">
+                            <property name="visible">True</property>
+                            <property name="margin_start">16</property>
+                            <property name="spacing">12</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_load_last_project">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="hexpand">True</property>
+                                <property name="label" translatable="yes">Load Last Project</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSwitch" id="Load_Last_Project">
+                                <property name="visible">True</property>
+                                <property name="can_focus">True</property>
+                                <property name="active">True</property>
+                                <signal name="notify::active" handler="on_load_last_project_toggled" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                      <packing>
+                        <property name="name">general</property>
+                        <property name="title" translatable="yes">General</property>
+                      </packing>
+                    </child>
+
+                    <!-- ================= 2. SOURCEVIEW ================= -->
+                    <child>
+                      <object class="GtkBox" id="page_sourceview">
+                        <property name="visible">True</property>
+                        <property name="can_focus">False</property>
+                        <property name="border_width">18</property>
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">16</property>
+                        <child>
+                          <object class="GtkLabel" id="lbl_sec_sourceview">
+                            <property name="visible">True</property>
+                            <property name="halign">start</property>
+                            <property name="label" translatable="yes">SourceView</property>
+                            <attributes>
+                              <attribute name="weight" value="bold"/>
+                            </attributes>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="row_show_line_numbers">
+                            <property name="visible">True</property>
+                            <property name="margin_start">16</property>
+                            <property name="spacing">12</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_show_line_numbers">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="hexpand">True</property>
+                                <property name="label" translatable="yes">Show line numbers</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSwitch" id="show_line_numbers">
+                                <property name="visible">True</property>
+                                <property name="can_focus">True</property>
+                                <property name="active">True</property>
+                                <signal name="notify::active" handler="on_sourceview_changed" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="row_show_line_marks">
+                            <property name="visible">True</property>
+                            <property name="margin_start">16</property>
+                            <property name="spacing">12</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_show_line_marks">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="hexpand">True</property>
+                                <property name="label" translatable="yes">Show line marks</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSwitch" id="show_line_marks">
+                                <property name="visible">True</property>
+                                <property name="can_focus">True</property>
+                                <signal name="notify::active" handler="on_sourceview_changed" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="row_auto_indent">
+                            <property name="visible">True</property>
+                            <property name="margin_start">16</property>
+                            <property name="spacing">12</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_auto_indent">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="hexpand">True</property>
+                                <property name="label" translatable="yes">Auto indent</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSwitch" id="auto_indent">
+                                <property name="visible">True</property>
+                                <property name="can_focus">True</property>
+                                <property name="active">True</property>
+                                <signal name="notify::active" handler="on_sourceview_changed" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="row_tab_width">
+                            <property name="visible">True</property>
+                            <property name="margin_start">16</property>
+                            <property name="spacing">12</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_tab_width">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="hexpand">True</property>
+                                <property name="label" translatable="yes">Tab width</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSpinButton" id="tab_width">
+                                <property name="visible">True</property>
+                                <property name="can_focus">True</property>
+                                <property name="adjustment">adj_tab_width</property>
+                                <property name="numeric">True</property>
+                                <signal name="value-changed" handler="on_sourceview_changed" swapped="no"/>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                      <packing>
+                        <property name="name">sourceview</property>
+                        <property name="title" translatable="yes">SourceView</property>
+                      </packing>
+                    </child>
+
+                    <!-- ================= 3. VTE ================= -->
+                    <child>
+                      <object class="GtkBox" id="page_vte">
+                        <property name="visible">True</property>
+                        <property name="can_focus">False</property>
+                        <property name="border_width">18</property>
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">16</property>
+
+                        <!-- Background RGBA + Live Preview -->
+                        <child>
+                          <object class="GtkBox" id="sec_vte_bg">
+                            <property name="visible">True</property>
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_sec_vte_bg">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="label" translatable="yes">VTE Background</property>
+                                <attributes>
+                                  <attribute name="weight" value="bold"/>
+                                </attributes>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_bg_preview">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_bg_preview">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">Live Background &amp; Alpha Preview</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkFrame" id="frame_bg_preview">
+                                    <property name="visible">True</property>
+                                    <child>
+                                      <object class="GtkDrawingArea" id="vte_bg_preview">
+                                        <property name="visible">True</property>
+                                        <property name="width_request">240</property>
+                                        <property name="height_request">54</property>
+                                        <signal name="draw" handler="on_draw_vte_bg_preview" swapped="no"/>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_bg_red">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_bg_red">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">BG_red</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="BG_red">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_bg_r</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_bg_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_bg_green">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkColorButton" id="BG_color">
+  <property name="visible">True</property>
+  <property name="use_alpha">True</property>
+</object>
+
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="BG_green">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_bg_g</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_bg_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_bg_blue">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_bg_blue">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">BG_blue</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="BG_blue">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_bg_b</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_bg_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_bg_alpha">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_bg_alpha">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">BG_alpha</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="BG_alpha">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_bg_a</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_bg_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+
+                        <!-- Cursor RGBA + Live Preview + Mode/Shape -->
+                        <child>
+                          <object class="GtkBox" id="sec_vte_cursor">
+                            <property name="visible">True</property>
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_sec_vte_cursor">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="label" translatable="yes">VTE Cursor</property>
+                                <attributes>
+                                  <attribute name="weight" value="bold"/>
+                                </attributes>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_cursor_preview">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_cursor_preview">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">Live Cursor &amp; Alpha Preview</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkFrame" id="frame_cursor_preview">
+                                    <property name="visible">True</property>
+                                    <child>
+                                      <object class="GtkDrawingArea" id="vte_cursor_preview">
+                                        <property name="visible">True</property>
+                                        <property name="width_request">240</property>
+                                        <property name="height_request">54</property>
+                                        <signal name="draw" handler="on_draw_vte_cursor_preview" swapped="no"/>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_cursor_red">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_cursor_red">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">cursor_red</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="cursor_red">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_cur_r</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_cursor_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_cursor_green">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_cursor_green">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">cursor_green</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="cursor_green">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_cur_g</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_cursor_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_cursor_blue">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_cursor_blue">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">cursor_blue</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="cursor_blue">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_cur_b</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_cursor_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_cursor_alpha">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_cursor_alpha">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">cursor_alpha</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSpinButton" id="cursor_alpha">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="adjustment">adj_cur_a</property>
+                                    <property name="numeric">True</property>
+                                    <signal name="value-changed" handler="on_vte_cursor_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_cursor_blnkMode">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_cursor_blnkMode">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">cursor_blnkMode</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkComboBoxText" id="cursor_blnkMode">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="active">0</property>
+                                    <items>
+                                      <item translatable="yes">System</item>
+                                      <item translatable="yes">On</item>
+                                      <item translatable="yes">Off</item>
+                                    </items>
+                                    <signal name="changed" handler="on_vte_cursor_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_cursor_shape">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_cursor_shape">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">cursor_shape</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkComboBoxText" id="cursor_shape">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="active">0</property>
+                                    <items>
+                                      <item translatable="yes">Block</item>
+                                      <item translatable="yes">I-Beam</item>
+                                      <item translatable="yes">Underline</item>
+                                    </items>
+                                    <signal name="changed" handler="on_vte_cursor_color_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                      <packing>
+                        <property name="name">vte</property>
+                        <property name="title" translatable="yes">VTE</property>
+                      </packing>
+                    </child>
+
+                    <!-- ================= 4. FILES TYPES (FILE_TYPESt) ================= -->
+                    <child>
+                      <object class="GtkBox" id="page_file_types">
+                        <property name="visible">True</property>
+                        <property name="can_focus">False</property>
+                        <property name="border_width">18</property>
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">16</property>
+
+                        <!-- Selected Type (ID ComboBox) -->
+                        <child>
+                          <object class="GtkBox" id="sec_ft_selector">
+                            <property name="visible">True</property>
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_sec_ft_selector">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="label" translatable="yes">File Types</property>
+                                <attributes>
+                                  <attribute name="weight" value="bold"/>
+                                </attributes>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox" id="row_ft_select">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_select">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">Selected Type (ID)</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkComboBoxText" id="ft_selector_combo">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="active">0</property>
+                                    <items>
+                                      <item translatable="yes">ASM</item>
+                                      <item translatable="yes">INCASM</item>
+                                      <item translatable="yes">C</item>
+                                      <item translatable="yes">PYTHON</item>
+                                    </items>
+                                    <signal name="changed" handler="on_ft_selected_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="btn_ft_add">
+                                    <property name="label" translatable="yes">Add</property>
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <signal name="clicked" handler="on_ft_add_clicked" swapped="no"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="btn_ft_remove">
+                                    <property name="label" translatable="yes">Remove</property>
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <signal name="clicked" handler="on_ft_remove_clicked" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+
+                        <!-- FILE_TYPESt Fields -->
+                        <child>
+                          <object class="GtkBox" id="sec_ft_fields">
+                            <property name="visible">True</property>
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <child>
+                              <object class="GtkLabel" id="lbl_sec_ft_fields">
+                                <property name="visible">True</property>
+                                <property name="halign">start</property>
+                                <property name="label" translatable="yes">Type Properties</property>
+                                <attributes>
+                                  <attribute name="weight" value="bold"/>
+                                </attributes>
+                              </object>
+                            </child>
+
+                            <!-- ID -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_id">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_id">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">ID</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="ft_ID">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="placeholder_text" translatable="yes">ASM, C, CPP, PYTHON...</property>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- ProgrammingLanguage -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_lang">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_lang">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">ProgrammingLanguage</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkComboBoxText" id="ft_ProgrammingLanguage">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <items>
+                                      <item translatable="yes">assembly</item>
+                                      <item translatable="yes">c</item>
+                                      <item translatable="yes">cpp</item>
+                                      <item translatable="yes">xml</item>
+                                      <item translatable="yes">python</item>
+                                    </items>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- Extensions -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_ext">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_ext">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">Extensions</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="ft_Extensions">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="placeholder_text" translatable="yes">asm|s, c|cpp|h...</property>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- StyleScheme -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_style">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_style">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">StyleScheme</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkComboBoxText" id="ft_StyleScheme">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <items>
+                                      <item translatable="yes">classic</item>
+                                      <item translatable="yes">classic-dark</item>
+                                      <item translatable="yes">kate-dark</item>
+                                      <item translatable="yes">oblivion</item>
+                                      <item translatable="yes">solarized-dark</item>
+                                      <item translatable="yes">solarized-light</item>
+                                      <item translatable="yes">assembly</item>
+                                      <item translatable="yes">c</item>
+                                    </items>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- icon -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_icon">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_icon">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">icon</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkComboBoxText" id="ft_icon">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <items>
+                                      <item translatable="yes">Default</item>
+                                      <item translatable="yes">asm.svg</item>
+                                      <item translatable="yes">inc.svg</item>
+                                      <item translatable="yes">c.svg</item>
+                                    </items>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- pFoldingList -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_folding">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_folding">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">pFoldingList</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="ft_pFoldingList">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="placeholder_text" translatable="yes">Indent, assembly, c, xml...</property>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- allow_mixed -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_allow_mixed">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_allow_mixed">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">allow_mixed</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkSwitch" id="ft_allow_mixed">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="active">True</property>
+                                    <signal name="notify::active" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- tab_mode -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_tab_mode">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_tab_mode">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">tab_mode</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkComboBoxText" id="ft_tab_mode">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="active">1</property>
+                                    <items>
+                                      <item translatable="yes">IndentTabMode_RefuseTab</item>
+                                      <item translatable="yes">IndentTabMode_AllowTabs</item>
+                                      <item translatable="yes">IndentTabMode_TabsOnly</item>
+                                    </items>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- skip_regex -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_skip_regex">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_skip_regex">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">skip_regex</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="ft_skip_regex">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="placeholder_text" translatable="yes">e.g. X|SKIP|^\s*#</property>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                            <!-- cont_regex -->
+                            <child>
+                              <object class="GtkBox" id="row_ft_cont_regex">
+                                <property name="visible">True</property>
+                                <property name="margin_start">16</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkLabel" id="lbl_ft_cont_regex">
+                                    <property name="visible">True</property>
+                                    <property name="halign">start</property>
+                                    <property name="hexpand">True</property>
+                                    <property name="label" translatable="yes">cont_regex</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkEntry" id="ft_cont_regex">
+                                    <property name="visible">True</property>
+                                    <property name="can_focus">True</property>
+                                    <property name="placeholder_text" translatable="yes">e.g. X|CONT|\\$</property>
+                                    <signal name="changed" handler="on_ft_field_changed" swapped="no"/>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+
+                          </object>
+                        </child>
+                      </object>
+                      <packing>
+                        <property name="name">file_types</property>
+                        <property name="title" translatable="yes">Files Types</property>
+                      </packing>
+                    </child>
+
+                  </object>
+                </child>
+              </object>
+              <packing>
+                <property name="expand">True</property>
+                <property name="fill">True</property>
+                <property name="position">1</property>
+              </packing>
+            </child>
+
+          </object>
+          <packing>
+            <property name="expand">True</property>
+            <property name="fill">True</property>
+            <property name="position">0</property>
+          </packing>
+        </child>
+
+        <!-- Action Area (Help / Close) -->
+        <child internal-child="action_area">
+          <object class="GtkButtonBox" id="dialog_action_area">
+            <property name="visible">True</property>
+            <property name="can_focus">False</property>
+            <property name="border_width">8</property>
+            <property name="layout_style">spread</property>
+            <child>
+              <object class="GtkButton" id="btn_help">
+                <property name="label">gtk-help</property>
+                <property name="visible">True</property>
+                <property name="can_focus">True</property>
+                <property name="use_stock">True</property>
+                <signal name="clicked" handler="on_help_clicked" swapped="no"/>
+              </object>
+              <packing>
+                <property name="expand">True</property>
+                <property name="fill">True</property>
+                <property name="position">0</property>
+              </packing>
+            </child>
+            <child>
+              <object class="GtkButton" id="btn_close">
+                <property name="label" translatable="yes">Close</property>
+                <property name="visible">True</property>
+                <property name="can_focus">True</property>
+                <signal name="clicked" handler="on_close_clicked" swapped="no"/>
+              </object>
+              <packing>
+                <property name="expand">True</property>
+                <property name="fill">True</property>
+                <property name="position">1</property>
+              </packing>
+            </child>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">False</property>
+            <property name="position">1</property>
+          </packing>
+        </child>
+
+      </object>
+    </child>
+    <action-widgets>
+      <action-widget response="-11">btn_help</action-widget>
+      <action-widget response="-7">btn_close</action-widget>
+    </action-widgets>
+  </object>
+</interface>
+

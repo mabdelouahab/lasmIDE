@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<!DOCTYPE cambalache-project SYSTEM "cambalache-project.dtd">
+<!-- Created with Cambalache 0.99.8 -->
+<cambalache-project version="0.99.0" target_tk="gtk+-3.0">
+  <ui filename="preferences.glade" sha256="9eb6c71704b0539dc9cac0b49f421305213e0078652762292bf3f13a1fbc310c"/>
+  <ui filename="FileType.glade" sha256="c052793ff9e18bb8f621d601a6b31138309ceecf02cfca92c91acf2a4190e010"/>
+</cambalache-project>

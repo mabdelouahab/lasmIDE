@@ -425,7 +425,7 @@ OProject ENDS
 			inc rax
 			mov rcx,sizeof gpointer
 			mul rcx
-			mov Current_Prj_OFiles,rv(g_malloc,rax)
+			mov Current_Prj_OFiles,rv(g_malloc0,rax)
 			mov OFilesI,rax
 			m2m lfiles,Current_Prj_Files
 			.if lfiles

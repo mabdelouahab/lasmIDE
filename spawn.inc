@@ -28,7 +28,7 @@
     mov rax,_n
     shl rax,1
     add rax,1
-    invoke g_malloc,rax
+    invoke g_malloc0,rax
     mov tmp,rax
     mov rdi,rax
     mov rsi,_b
@@ -162,7 +162,7 @@
 			mov rax,v__i
 			mov rcx,sizeof gpointer
 			mul rcx
-			invoke g_malloc,rax
+			invoke g_malloc0,rax
 			mov rdx,rax
 			mov rcx,v__
 		    @@:
@@ -328,7 +328,7 @@ ELSEIF 	@Platform EQ 3	;	ELF64
         .if argcp ==0
             ret
         .endif        
-        invoke g_malloc,2048
+        invoke g_malloc0,2048
         mov argvpt,rax
         mov argvptindex,rax
         
@@ -345,7 +345,7 @@ ELSEIF 	@Platform EQ 3	;	ELF64
         mov gpointer ptr [rax],0
         mov argvptindex,rax   
         .if spawn_launch_opt
-            invoke g_malloc,16*(sizeof gpointer)
+            invoke g_malloc0,16*(sizeof gpointer)
             mov argvects,rax
             mov argvectsindex,rax
             mov gpointer ptr [rax],0
