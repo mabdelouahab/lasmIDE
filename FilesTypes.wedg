@@ -47,11 +47,10 @@ cairo_show_text       PROTO :gpointer,:ptr
   ;			"ID",0		,"ProgrammingLanguage",0	,"Extensions",0				,"StyleScheme",0	,"icon",0		,"pFoldingList",0	,allow_mixed,0	,tab_mode	,0				,"skip_regex",0		,"cont_regex",0	
 		db "Assembly Source",0	,"assembly",0				,"asm|s",0					,"assembly",0		,"asm.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
 		db "Assembly Include",0	,"assembly",0				,"inc|wedg",0				,"assembly",0		,"inc.svg",0	,"assembly",0		,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
-		db "C/C++",0				,"c",0						,"c|cpp|cxx|dic|h|hpp|hh",0	,"c",0				,"c.svg",0		,"c",0				,TRUE,0			,IndentTabMode_AllowTabs,0	,"X|SKIP|^\s*#",0	,"X|CONT|\\$",0	
+		db "C/C++",0			,"c",0						,"c|cpp|cxx|dic|h|hpp|hh",0	,"c",0				,"c.svg",0		,"c",0				,TRUE,0			,IndentTabMode_AllowTabs,0	,"X|SKIP|^\s*#",0	,"X|CONT|\\$",0	
 		db "Python",0			,"python",0					,"py|pyc|pyo|pyd|whl",0		,"classic-dark",0	,"Default",0	,"Indent",0			,TRUE,0			,IndentTabMode_AllowTabs,0	,0					,"X|CONT|\\$",0	
 	DefaultContent_sz equ $-DefaultContent
-
-   	  
+  	  
 .code
 	NextString MACRO rg,i,FileSz
 	   .while byte ptr [rg] && i < FileSz
@@ -62,7 +61,7 @@ cairo_show_text       PROTO :gpointer,:ptr
 		    inc rg
 		    inc i
 		.endif
-    EXITM <rg>
+    	EXITM <rg>
    	ENDM
 	.proc	Load_Folding uses r12 rbx ,pszFldName:gpointer
 		local LFoldList:gpointer

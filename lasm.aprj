@@ -111,6 +111,7 @@ Description=TreeView
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
+Content=­#o	
 LangID=INCASM
 
 [Projects.inc]
@@ -175,6 +176,7 @@ Description=FilesTypes
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
+Content=
 LangID=INCASM
 
 [folding.inc]
