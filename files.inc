@@ -349,31 +349,39 @@
 		ret
 	.endp	;Files_Create_RC_File ENDP
 ;إنشاء ملف حسب قائمة أنواع الملفات
-
-	.proc Files_Create_FT_File,FName	:gpointer,FTypeName		:gpointer
+	.proc Files_Create_FT_File,FName	:gpointer,FTypeName		:gpointer,ExtStr	:gpointer
         local FFileName	:gpointer
         local __str_	:gpointer
 	.shadow
-        Settings_Get_Files_Type(FTypeName)
-        mov FFileName,rv(g_strconcat,FName,str$("."),TFile_Type_ST_Extention,0)
+       ; Settings_Get_Files_Type(FTypeName)
+        mov FFileName,rv(g_strconcat,FName,str$("."),ExtStr,0)
         invoke g_malloc0,sizeof OFile      
         mov rcx,rax  
+        mov r12,FTypeName
 		m2m 	[rcx].OFile._Name				,FName		
         m2m 	[rcx].OFile.FileName			,FFileName
 		m2m 	[rcx].OFile.Description			,FName	 
-		m2m 	[rcx].OFile.ProgrammingLanguage,TFile_Type_ST_ProgrammingLanguage
-		m2m 	[rcx].OFile.StyleScheme			,TFile_Type_ST_StyleScheme	 
-		m2m 	[rcx].OFile.icon				,TFile_Type_ST_Icon 
+		m2m 	[rcx].OFile.ProgrammingLanguage	,[r12].FILE_TYPESt.ProgrammingLanguage
+		m2m 	[rcx].OFile.StyleScheme			,[r12].FILE_TYPESt.StyleScheme	 
+		m2m 	[rcx].OFile.icon				,[r12].FILE_TYPESt.icon 
 		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer					,0	 
-		mov 	[rcx].OFile.NotebookPage			,0	 
+		mov 	[rcx].OFile.buffer				,0	 
+		mov 	[rcx].OFile.NotebookPage		,0	 
 		mov 	[rcx].OFile.Dir					,0	 
 		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path					,0							
+		mov 	[rcx].OFile.Path				,0							
 		mov 	[rcx].OFile.Sel_Start_Off		,-1							
 		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
+		m2m 	[rcx].OFile.FoldList			,[r12].FILE_TYPESt.pFoldingList	
+		m2m 	[rcx].OFile.LangID				,[r12].FILE_TYPESt.ID
+		m2m 	[rcx].OFile.allow_mixed			,[r12].FILE_TYPESt.allow_mixed
+		m2m 	[rcx].OFile.tab_mode			,[r12].FILE_TYPESt.tab_mode
+		m2m 	[rcx].OFile.skip_regex			,[r12].FILE_TYPESt.skip_regex
+		m2m 	[rcx].OFile.cont_regex			,[r12].FILE_TYPESt.cont_regex
+		
 		mov rax,rcx
+		
+		
 		ret
 	.endp	;Files_Create_FT_File ENDP
 

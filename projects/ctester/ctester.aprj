@@ -4,7 +4,7 @@ Description=Hello World By C
 MainFile=main.c
 Assemble=gcc  $SRC  -o $EXE -m64
 Run_cmd=./$EXE
-Files=main.c;main.h;main.py;
+Files=main.c;main.h;main.py;new01.h;newc.c;
 Dirs=
 
 [main.c]
@@ -13,7 +13,7 @@ Description=main
 ProgrammingLanguage=c
 StyleScheme=c
 icon=c.svg
-LangID=C
+LangID=C/C++
 
 [main.h]
 Name=main
@@ -30,3 +30,19 @@ ProgrammingLanguage=python
 StyleScheme=classic-dark
 icon=Default
 LangID=PYTHON
+
+[new01.h]
+Name=new01
+Description=new01
+ProgrammingLanguage=c
+StyleScheme=c
+icon=c.svg
+LangID=C/C++
+
+[newc.c]
+Name=newc
+Description=newc
+ProgrammingLanguage=c
+StyleScheme=c
+icon=c.svg
+LangID=C/C++

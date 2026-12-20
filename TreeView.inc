@@ -120,7 +120,7 @@
   ;      invoke gtk_menu_shell_append,menu,menuitem
         ;invoke g_hash_table_find, pFileTypeLst, addr TreeView_Show_PopUp_Menu_For_DirectoryCallBack, menu
         TreeView_Show_PopUp_Menu_For_DirectoryCallBack PROTO  key:gpointer, value:gpointer, menu:gpointer
-		mov rax, pFileTypeOrder
+		mov rax, pFileTypeOrder	;	g_ptr_array
 		.if rax
 		    mov r12, [rax]          
 		    mov r14d, dword ptr [rax + 8]      
@@ -363,20 +363,23 @@
    	.endp
     .proc TreeView_PopUp_Menu_Directory_Add_New_Files_Type	, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
+        local pLabel:gpointer
     .shadow
-    	Settings_Get_Files_Type(_userdata)
+        mov pLabel, rv(gtk_menu_item_get_label, _menuitem)
+		inc pLabel
+    	;Settings_Get_Files_Type(_userdata)
     	xor rax,rax
     	.if rv(Helpers_Input_Box_New_File,rax)
-		mov of,rv(Files_Create_FT_File,rax,TFile_Type_ST__Name)
-		invoke Files_Save_Content,of
-		invoke Projects_Insert_File,of   
-		invoke Projects_Save_Current_Project
- 
-		.if TreeView_Last_Dir
-			invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-		.else
-			invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-		.endif
+			mov of,rv(Files_Create_FT_File,rax,_userdata,pLabel)
+			invoke Files_Save_Content,of
+			invoke Projects_Insert_File,of   
+			invoke Projects_Save_Current_Project
+	 
+			.if TreeView_Last_Dir
+				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
+			.else
+				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
+			.endif
     	.endif
 	mov TreeView_Last_Dir,0
     	mov TreeView_Last_Dir,0
