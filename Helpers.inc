@@ -125,37 +125,59 @@
     	.endif
     endm
     Helpers_SaveKeyString macro C_,  _@key_file,_@group_name,_@key,_@string
-   	IFNDEF Helpers_Err
-   		.DATA
-   			Helpers_Err	gpointer	0
-   		.CODE
-   	ENDIF
+	   	IFNDEF Helpers_Err
+	   		.DATA
+	   			Helpers_Err	gpointer	0
+	   		.CODE
+	   	ENDIF
     	.if C_
-		invoke g_key_file_set_string,  _@key_file,_@group_name,_@key,_@string
+			invoke g_key_file_set_string,  _@key_file,_@group_name,_@key,_@string
     	.else	
-		mov Helpers_Err,0
-		invoke g_key_file_remove_key,  _@key_file,_@group_name,_@key,addr Helpers_Err
+			mov Helpers_Err,0
+			invoke g_key_file_remove_key,  _@key_file,_@group_name,_@key,addr Helpers_Err
     	.endif    	
     endm
+
     Helpers_SaveKeyString_RAX macro C_,  _@key_file,_@group_name,_@key,_@string
      	IFNDEF RAX_PushV
     		.DATA
     			RAX_PushV	gpointer	0
     		.CODE
     	ENDIF
-  	IFNDEF Helpers_Err
-   		.DATA
-   			Helpers_Err	gpointer	0
-   		.CODE
-   	ENDIF
-	MOV RAX_PushV,RAX
-    	.if C_
-		invoke g_key_file_set_string,  _@key_file,_@group_name,_@key,_@string
-    	.else	
-		mov Helpers_Err,0
-		invoke g_key_file_remove_key,  _@key_file,_@group_name,_@key,addr Helpers_Err
-    	.endif    	
-	MOV RAX,RAX_PushV
+	  	IFNDEF Helpers_Err
+	   		.DATA
+	   			Helpers_Err	gpointer	0
+	   		.CODE
+	   	ENDIF
+		MOV RAX_PushV,RAX
+			.if C_
+				invoke g_key_file_set_string,  _@key_file,_@group_name,_@key,_@string
+			.else	
+				mov Helpers_Err,0
+				invoke g_key_file_remove_key,  _@key_file,_@group_name,_@key,addr Helpers_Err
+			.endif    	
+		MOV RAX,RAX_PushV
+    endm
+    Helpers_SaveKeyInteger_RAX macro C_,  _@key_file,_@group_name,_@key,_@int
+     	IFNDEF RAX_PushV
+    		.DATA
+    			RAX_PushV	gpointer	0
+    		.CODE
+    	ENDIF
+	  	IFNDEF Helpers_Err
+	   		.DATA
+	   			Helpers_Err	gpointer	0
+	   		.CODE
+	   	ENDIF
+		MOV RAX_PushV,RAX
+			;.if C_
+				invoke g_key_file_set_integer,  _@key_file,_@group_name,_@key,_@int
+			;.else	
+			;	 
+			;	mov Helpers_Err,0
+			;	invoke g_key_file_remove_key,  _@key_file,_@group_name,_@key,addr Helpers_Err
+			;.endif    	
+		MOV RAX,RAX_PushV
     endm
     Helpers_if_RAX macro C_,fn_,arg_:vararg
     	IFNDEF RAX_PushV
@@ -252,6 +274,8 @@
  		.endif
 		RET
 	.endp
+	
+ 	
 	
  	.proc Helpers_Input_Box_New_Dir	
         local ldirs	:gpointer    

@@ -158,7 +158,7 @@ include folding.inc
 		MOV RAX,-1
 	.endp
 	.proc Notebook_Save_Current_Tab  
-		local dir			:gpointer
+		local dir			:word
 		local buffer		:gpointer
 		local fname			:gpointer
 		local bndtxt		:gpointer
@@ -172,13 +172,13 @@ include folding.inc
 				mov rcx,rax
 				m2m fname,[rcx].OFile.FileName
 				m2m buffer,[rcx].OFile.buffer
-				m2m dir,[rcx].OFile.Dir
+				m2m dir,[rcx].OFile.DirID
 				invoke gtk_text_buffer_get_bounds,buffer,addr __start_iter,addr __end_iter
 				mov bndtxt ,rv( gtk_text_buffer_get_text,buffer,addr __start_iter,addr __end_iter,-1)
-				.if Dir==0
+				.if dir==0
 					invoke g_file_set_contents,fname,bndtxt,-1,0
 				.else
-					mov fname,rv(g_build_filename,Dir,fname,0)
+					mov fname, rv(GetDirsStr, _Ofile); rv(g_build_filename,Dir,fname,0)
 					invoke g_file_set_contents,fname,bndtxt,-1,0
 					invoke g_free,fname        
 				.endif           
@@ -189,7 +189,7 @@ include folding.inc
 	.endp
 	.proc Notebook_Save_All_Tab  
 		local OFilesIndex:gpointer
-		local dir		:gpointer
+		local dir		:word
 		local buffer		:gpointer
 		local fname		:gpointer
 		local bndtxt		:gpointer
@@ -211,13 +211,13 @@ include folding.inc
 					mov rcx,rax
 					m2m fname,[rcx].OFile.FileName
 					m2m buffer,[rcx].OFile.buffer
-					m2m dir,[rcx].OFile.Dir
+					m2m dir,[rcx].OFile.DirID
 					invoke gtk_text_buffer_get_bounds,buffer,addr __start_iter,addr __end_iter
 					mov bndtxt ,rv( gtk_text_buffer_get_text,buffer,addr __start_iter,addr __end_iter,-1)
 					.if Dir==0
 						invoke g_file_set_contents,fname,bndtxt,-1,0
 					.else
-						mov fname,rv(g_build_filename,Dir,fname,0)
+						mov fname, rv(GetDirsStr, _Ofile);rv(g_build_filename,Dir,fname,0)
 						invoke g_file_set_contents,fname,bndtxt,-1,0
 						invoke g_free,fname        
 					.endif           

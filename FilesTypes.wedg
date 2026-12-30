@@ -381,7 +381,7 @@ include vte_colors.asm
 	.proc FilesTypes_Exist_Name , Name1:gpointer
 		local _FilesTypeListe:gpointer
 	.shadow
-		m2m _FilesTypeListe,Settings_FilesTypeListe
+		;m2m _FilesTypeListe,Settings_FilesTypeListe
 		.if _FilesTypeListe==0
 			xor rax,rax
 			ret

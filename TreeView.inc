@@ -51,19 +51,54 @@
     	invoke printf,str$(<13,10,"TreeView_PopUp_Menu_File_Remove_From_Project">)
     	mov TreeView_Last_Dir,0
    	.endp
+
+
+; تعريف بنية GdkEventButton لاستخراج الإحداثيات بدقة
+
+.data
+	PopUp_Menu_For_Directory_iter GtkTreeIter <>
   	.proc TreeView_Show_PopUp_Menu_For_Directory 	,treeview:gpointer, event:gpointer,  userdata:gpointer
 
         local menu:gpointer
         local menuitem:gpointer
 		local _FilesTypeListe:gpointer
         local __addStr	:gpointer
+        
+		local pPath:ptr
+		local pModel:ptr
+		;local iter:GtkTreeIter
+		local posX:sdword
+		local posY:sdword
+
     .shadow
+
+		mov rax, event
+		cvttsd2si ecx, (GdkEventButton ptr [rax]).x
+		mov posX, ecx
+		cvttsd2si edx, (GdkEventButton ptr [rax]).y
+		mov posY, edx
+
+
+		invoke gtk_tree_view_get_path_at_pos, treeview, posX, posY, addr pPath, 0, 0, 0
+		.if eax
+			invoke gtk_tree_view_get_model, treeview
+			mov pModel, rax
+			invoke gtk_tree_model_get_iter, pModel, addr PopUp_Menu_For_Directory_iter, pPath
+			.if eax
+				g_printf("\ngtk_tree_model_get_iter pModel %d, rax %d, pPath %d\n" ,pModel, rax, pPath)
+			.endif
+			 invoke gtk_tree_path_free, pPath
+		.endif
+
+
+    
         mov menu , rv(gtk_menu_new)
 				
-		.if userdata==0	;	Project node		
-		    mov menuitem , rv(gtk_menu_item_new_with_label,"Add New directory")        
-		    invoke g_signal_connect_data,menuitem    ,str$("activate")    ,addr TreeView_PopUp_Menu_Project_Add_New_Directory ,userdata,0,0 
-		    invoke gtk_menu_shell_append,menu,menuitem	
+	    mov menuitem , rv(gtk_menu_item_new_with_label,"Add New directory")        
+	    invoke g_signal_connect_data,menuitem    ,str$("activate")    ,addr TreeView_PopUp_Menu_Project_Add_New_Directory ,userdata,0,0 
+	    invoke gtk_menu_shell_append,menu,menuitem	
+		.if userdata==0	;	Project node
+			;		
 		.else			;	directory node
 		    mov menuitem , rv(gtk_menu_item_new_with_label,"Rename directory")        
 		    invoke g_signal_connect_data,menuitem    ,str$("activate")    ,addr TreeView_PopUp_Menu_Directory_Rename_Directory ,userdata,0,0 
@@ -119,7 +154,7 @@
  ;       mov menuitem , rv(gtk_separator_menu_item_new)        
   ;      invoke gtk_menu_shell_append,menu,menuitem
         ;invoke g_hash_table_find, pFileTypeLst, addr TreeView_Show_PopUp_Menu_For_DirectoryCallBack, menu
-        TreeView_Show_PopUp_Menu_For_DirectoryCallBack PROTO  key:gpointer, value:gpointer, menu:gpointer
+        TreeView_Show_PopUp_Menu_For_DirectoryCallBack PROTO  key:gpointer, value:gpointer, menu:gpointer,  userdata:gpointer
 		mov rax, pFileTypeOrder	;	g_ptr_array
 		.if rax
 		    mov r12, [rax]          
@@ -128,7 +163,7 @@
 		    .while r11d < r14d
 		        mov rax, [r12 + r11*8] 
 		        xor rbx,rbx
-		        invoke TreeView_Show_PopUp_Menu_For_DirectoryCallBack, rbx, rax, menu
+		        invoke TreeView_Show_PopUp_Menu_For_DirectoryCallBack, rbx, rax, menu,userdata
 		        inc r11
 		    .endw
 		.endif
@@ -136,10 +171,14 @@
         invoke gtk_widget_show_all,menu
         invoke gdk_event_get_time,event
         mov r11,rax
-        invoke gtk_menu_popup,menu, 0, 0, 0, 0, 0,r11
+        invoke gtk_menu_popup_at_pointer,menu, 0, 0, 0, 0, 0,r11
+        
+
+        
+        
     .endp   
 
-    .proc TreeView_Show_PopUp_Menu_For_DirectoryCallBack  uses rbx r11 r12 r13 r14 key:gpointer, value:gpointer, menu:gpointer;	, _menuitem:gpointer,  _userdata:gpointer
+    .proc TreeView_Show_PopUp_Menu_For_DirectoryCallBack  uses rbx r11 r12 r13 r14 ,key:gpointer, value:gpointer, menu:gpointer,  userdata:gpointer;	, _menuitem:gpointer,  _userdata:gpointer
         local menuitem:gpointer,result:gpointer,pExtCopy:gpointer
         local ext_array:gpointer,pExtArray:gpointer,submenu:gpointer,subResult:gpointer,subMenuItem:gpointer
     .shadow
@@ -165,8 +204,9 @@
 						mov subMenuItem, rv(gtk_menu_item_new_with_label, subResult)
 						invoke g_free, subResult
 
-						mov pExtCopy, rv(g_strdup, r13)
-						invoke g_object_set_data_full, subMenuItem, "ext", pExtCopy, addr g_free
+						;mov pExtCopy, rv(g_strdup, r13)
+						invoke g_object_set_data_full	, subMenuItem, "ext"	, pExtCopy, addr g_free;pExtCopy
+						invoke g_object_set_data		, subMenuItem, "DirID"	, userdata;, addr g_free;pExtCopy
 						invoke g_signal_connect_data, subMenuItem, "activate", addr TreeView_PopUp_Menu_Directory_Add_New_Files_Type, value, 0, 0
 						invoke gtk_menu_shell_append, submenu, subMenuItem
 					.endif
@@ -180,11 +220,37 @@
 		xor eax, eax 
 	
      .endp   
-    
+     TreeView_Show_Directory proto  :gpointer ;,:gpointer
     .proc TreeView_PopUp_Menu_Project_Add_New_Directory	, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
+        local ldir:gpointer
+        local lOdir:gpointer
     .shadow
-    	invoke printf,str$(<13,10,"TreeView_PopUp_Menu_Project_Add_New_Directory">)
+    	;invoke printf,str$(<13,10,"TreeView_PopUp_Menu_Project_Add_New_Directory">)
+    	.if rv(Helpers_Input_Box_New_Dir)
+    		mov ldir,rax
+    		Projects_Insert_Dir proto :gpointer,	:gpointer
+    		Projects_Insert_Dir(ldir,_userdata)
+    		mov lOdir,rax
+    		;---------------------------------------------
+    		;invoke TreeView_Show_Directory,rax,ldir
+    		mov rbx,lOdir;_userdata
+    		mov r12,_userdata
+        	.if r12==0
+				invoke gtk_tree_store_append,WProjectTreeStore,addr [rbx].ODirsSt._Iter,addr TreeView_Project_Iter
+			.else
+				invoke gtk_tree_store_append,WProjectTreeStore,addr [rbx].ODirsSt._Iter,addr [r12].ODirsSt._Iter
+			.endif
+        	invoke gtk_tree_store_set,WProjectTreeStore		,addr [rbx].ODirsSt._Iter,\
+        						  TreeView_BMP_COLUMN	, Icons_FLDRC_PixBuf,\
+        						  TreeView_TEXT_COLUMN	, ldir,\
+        						  TreeView_TYPE_COLUMN	,"D",\
+        						  TreeView_DATA_COLUMN	,lOdir,-1
+
+
+    		
+    		;-----------------------------------
+    		invoke Projects_Save_Current_Project
+    	.endif
     	mov TreeView_Last_Dir,0
    	.endp 
     .proc TreeView_PopUp_Menu_Directory_Rename_Directory	, _menuitem:gpointer,  _userdata:gpointer
@@ -199,168 +265,8 @@
     	invoke printf,str$(<13,10,"TreeView_PopUp_Menu_Directory_Delete_Directoty">)
     	mov TreeView_Last_Dir,0
    	.endp   
-    .proc TreeView_PopUp_Menu_Directory_Add_New_ASM		, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".asm")
-			mov of,rv(Files_Create_ASM_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
-			TreeView_Show_File proto OFile__:gpointer,__DirIter:gpointer 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_INC		, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".inc")
-			mov of,rv(Files_Create_INC_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_WEDG		, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".wedg")
-			mov of,rv(Files_Create_WEDG_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
- 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_C		, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".c")
-			mov of,rv(Files_Create_C_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
- 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_H		, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".hasm")
-			mov of,rv(Files_Create_H_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
- 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_TXT	, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".txt")
-			mov of,rv(Files_Create_TXT_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
- 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_RC	, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".rc")
-			mov of,rv(Files_Create_RC_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
- 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_XML	, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	.if rv(Helpers_Input_Box_New_File,".xml")
-			mov of,rv(Files_Create_XML_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
- 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
-    .proc TreeView_PopUp_Menu_Directory_Add_New_ANY	, _menuitem:gpointer,  _userdata:gpointer
-        local of:gpointer
-    .shadow
-    	;invoke user_input_box,"Input the new file name :  ","New file"
-    	xor rax,rax
-    	.if rv(Helpers_Input_Box_New_File,rax)
-			mov of,rv(Files_Create_ANY_File,rax)
-			invoke Files_Save_Content,of
-			invoke Projects_Insert_File,of   
-			invoke Projects_Save_Current_Project
- 
-			.if _userdata
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
-			.else
-				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
-			.endif
-    	.endif
-    	mov TreeView_Last_Dir,0
-   	.endp
+ 			TreeView_Show_File proto OFile__:gpointer,__DirIter:gpointer 
+  	
     .proc TreeView_PopUp_Menu_Directory_Add_New_Files_Type	, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
         local pLabel:gpointer
@@ -371,12 +277,20 @@
     	xor rax,rax
     	.if rv(Helpers_Input_Box_New_File,rax)
 			mov of,rv(Files_Create_FT_File,rax,_userdata,pLabel)
+			mov rbx, rv(g_object_get_data, _menuitem,"DirID")
+			.if rbx
+				mov ecx,[rbx].ODirsSt.ID
+			.else 
+				xor rcx,rcx
+			.endif
+			
+			mov rax,of
+			mov  [rax].OFile.DirID ,cx
 			invoke Files_Save_Content,of
 			invoke Projects_Insert_File,of   
 			invoke Projects_Save_Current_Project
-	 
-			.if TreeView_Last_Dir
-				invoke TreeView_Show_File,of,addr TreeView_Dir_Iter	
+			.if rbx
+				invoke TreeView_Show_File,of,addr [rbx].ODirsSt._Iter	
 			.else
 				invoke TreeView_Show_File,of,addr TreeView_Project_Iter	
 			.endif
@@ -428,7 +342,7 @@
                     invoke TreeView_Show_PopUp_Menu_For_Directory,lwidget,levent,rax
                 .elseif BYTE PTR [RAX] == "D"
                 	m2m TreeView_Last_Dir,ltext
-                    invoke TreeView_Show_PopUp_Menu_For_Directory,lwidget,levent,ltext
+                    invoke TreeView_Show_PopUp_Menu_For_Directory,lwidget,levent,lDataU
                 .elseif BYTE PTR [RAX] == "F"              	
                 	;mov rax,[rax].OFile.FileName
                 	;mov lDataU,rax
@@ -493,7 +407,6 @@
 				mov rax,lDataU
             	.if [rax].OFile.buffer==0
             		invoke Files_Load_contents,lDataU
- 
             	.endif
             	mov rax,lDataU
             	.if [rax].OFile.buffer==0
@@ -544,30 +457,32 @@
         .endif
         xor rax,rax
     .endp    
-    .proc TreeView_Show_Directory , DirName_:gpointer
+    .proc TreeView_Show_Directory uses r12 rbx, ODir_:gpointer 
  	.shadow
-       invoke gtk_tree_store_append,WProjectTreeStore,addr TreeView_Dir_Iter,addr TreeView_Project_Iter
-        invoke gtk_tree_store_set,WProjectTreeStore		,addr TreeView_Dir_Iter,\
+ 		mov rbx,ODir_
+
+       	invoke gtk_tree_store_append,WProjectTreeStore,addr [rbx].ODirsSt._Iter,addr TreeView_Project_Iter
+        invoke gtk_tree_store_set,WProjectTreeStore		,addr [rbx].ODirsSt._Iter,\
         						  TreeView_BMP_COLUMN	, Icons_FLDRC_PixBuf,\
-        						  TreeView_TEXT_COLUMN	, DirName_,\
-        						  TreeView_TYPE_COLUMN	,"D",-1
+        						  TreeView_TEXT_COLUMN	, [rbx].ODirsSt._Name,\
+        						  TreeView_TYPE_COLUMN	,"D",\
+        						  TreeView_DATA_COLUMN	,ODir_,-1
         lea rax,TreeView_Dir_Iter
     .endp
-    .proc TreeView_Show_File , OFile_:gpointer,_DirIter:gpointer       
+    .proc TreeView_Show_File uses r12 rbx, OFile_:gpointer,_DirIter:gpointer       
         local lIcon_PixBuf	:gpointer        
         local lfile_Iter	: GtkTreeIter 
     .shadow    
-        mov rax,OFile_
+        mov r12,OFile_
         mov lIcon_PixBuf,rv(Files_Get_File_Icon_PixBuf,OFile_)
         invoke gtk_tree_store_append,WProjectTreeStore,addr lfile_Iter,_DirIter    
-        mov rax,OFile_
-        mov r12,[rax].OFile.FileName
         invoke gtk_tree_store_set,WProjectTreeStore		,addr lfile_Iter,\
         						  TreeView_BMP_COLUMN	,lIcon_PixBuf,\
-        						  TreeView_TEXT_COLUMN	,r12,\
+        						  TreeView_TEXT_COLUMN	,[r12].OFile.FileName,\
         						  TreeView_TYPE_COLUMN	,"F",\
-        						  TreeView_DATA_COLUMN	,OFile_ 		,-1
+        						  TreeView_DATA_COLUMN	,OFile_ ,-1
     .endp
+    
 	.proc TreeView_Clear	
 	 	.if WProjectTreeStore==0
 	 		ret
@@ -577,6 +492,65 @@
 	    invoke gtk_tree_store_append,WProjectTreeStore, addr TreeView_Project_Iter , 0
 	    invoke gtk_tree_view_set_model,WProjectTreeView,WProjectTreeStore	
 	.endp
+	
+   .proc TreeView_Show_Dir_Project uses rbx r12  ,lDirsPar:gpointer
+        local lfiles:gpointer
+        local lDirs:gpointer        
+        local lfile:gpointer
+        local lDir:gpointer   
+        local parId:gint     
+    .shadow  
+    	mov r12,lDirsPar
+    	.if r12
+    		m2m parId,[r12].ODirsSt.ID
+    	.else
+    		mov parId,0
+    	.endif
+        m2m lDirs,Current_Prj_ODirs
+		.if lDirs
+		    @TreeView_Show_Current_Project_Dirs7@:
+			mov rax,lDirs
+			mov rax,gpointer ptr [rax]
+			mov lDir,rax
+			.if rax
+				mov rbx,lDir
+				mov ecx,parId
+				.if [rbx].ODirsSt.Dir==ecx
+					.if r12==0
+						invoke gtk_tree_store_append,WProjectTreeStore,addr [rbx].ODirsSt._Iter,addr TreeView_Project_Iter
+					.else
+						invoke gtk_tree_store_append,WProjectTreeStore,addr [rbx].ODirsSt._Iter,addr [r12].ODirsSt._Iter
+					.endif
+					invoke gtk_tree_store_set,WProjectTreeStore		,addr [rbx].ODirsSt._Iter,\
+											  TreeView_BMP_COLUMN	, Icons_FLDRC_PixBuf,\
+											  TreeView_TEXT_COLUMN	, [rbx].ODirsSt._Name,\
+											  TreeView_TYPE_COLUMN	,"D",\
+											  TreeView_DATA_COLUMN	,lDir,-1
+					TreeView_Show_Dir_Project(rbx)
+					m2m lfiles,Current_Prj_OFiles
+					.if lfiles
+						@TreeView_Show_Current_Project_Dirs_File7@:
+						mov rax,lfiles
+						mov rax,gpointer ptr [rax]
+						mov lfile,rax
+						.if rax
+							mov ecx,[rbx].ODirsSt.ID
+							mov rax,lfile
+							.if [rax].OFile.DirID==cx 
+								invoke TreeView_Show_File,lfile,addr [rbx].ODirsSt._Iter										     
+							.endif					
+							add lfiles,sizeof gpointer    			
+							jmp @TreeView_Show_Current_Project_Dirs_File7@
+						.endif
+					.endif	
+				.endif		
+				add lDirs,sizeof gpointer    			
+				jmp @TreeView_Show_Current_Project_Dirs7@
+			.endif
+		.endif
+    .endp
+	
+	
     .proc TreeView_Show_Current_Project   
         local lfiles:gpointer
         local lDirs:gpointer        
@@ -592,17 +566,20 @@
         invoke gtk_tree_store_set,WProjectTreeStore		, addr TreeView_Project_Iter ,\
         						  TreeView_BMP_COLUMN	, Icons_PRJ_PixBuf,\
         						  TreeView_TEXT_COLUMN	, Current_Prj_Name,\
-        						  TreeView_TYPE_COLUMN	, "P", -1
-
-    						  
-        m2m lDirs,Current_Prj_Dirs
+        						  TreeView_TYPE_COLUMN	, "P", -1    						  
+        xor rax,rax
+        TreeView_Show_Dir_Project(rax)
+				comment &
+        m2m lDirs,Current_Prj_ODirs
 		.if lDirs
 		    @TreeView_Show_Current_Project_Dirs@:
 			mov rax,lDirs
 			mov rax,gpointer ptr [rax]
 			mov lDir,rax
 			.if rax
-				invoke TreeView_Show_Directory,rax
+				TreeView_Show_Dir_Project(0)
+				
+				invoke TreeView_Show_Directory,rax;,[rax].ODirsSt._Name
 				m2m lfiles,Current_Prj_OFiles
 				.if lfiles
 					@TreeView_Show_Current_Project_Dirs_File@:
@@ -610,17 +587,20 @@
 					mov rax,gpointer ptr [rax]
 					mov lfile,rax
 					.if rax
-						.if rv(g_strcmp0,[rax].OFile.Dir,lDir) == 0  
-							invoke TreeView_Show_File,lfile,addr TreeView_Dir_Iter
+						mov rbx,lDir
+						mov ecx,[rbx].ODirsSt.ID
+						mov rax,lfile
+						.if [rax].OFile.DirID==cx 
+							invoke TreeView_Show_File,lfile,addr [rbx].ODirsSt._Iter										     
 						.endif					
 						add lfiles,sizeof gpointer    			
 						jmp @TreeView_Show_Current_Project_Dirs_File@
 					.endif
-				.endif				
+				.endif	
 				add lDirs,sizeof gpointer    			
 				jmp @TreeView_Show_Current_Project_Dirs@
 			.endif
-		.endif
+		.endif	&		
 		m2m lfiles,Current_Prj_OFiles
 		.if lfiles
 			@TreeView_Show_Current_Project_File@:
@@ -628,7 +608,7 @@
 			mov rax,gpointer ptr [rax]
 			mov lfile,rax
 			.if rax
-				.if [rax].OFile.Dir == 0  
+				.if [rax].OFile.DirID == 0  
 					invoke TreeView_Show_File,lfile,addr TreeView_Project_Iter
 				.endif					
 				add lfiles,sizeof gpointer    			
@@ -637,3 +617,4 @@
 		.endif				
 
     .endp
+ 

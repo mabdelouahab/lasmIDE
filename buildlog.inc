@@ -9,7 +9,7 @@
     nl_str          db 10,0
     cat_error       db "error",0
     cat_warning     db "warning",0
-    err_bufs        gpointer 0          ; GPtrArray فيه الـ buffers التي وُضعت عليها علامات
+    err_bufs        gpointer 0         
 
     ; قواعد التحليل: مجموعات مسمّاة file/line/kind/msg
     rx_gcc  db "^(?<file>.+?):(?<line>\d+)(?::\d+)?:\s*(?<kind>fatal error|[Ee]rror|[Ww]arning)\s*:?\s*(?<msg>.*)$",0
@@ -68,7 +68,7 @@
     invoke g_mutex_unlock,addr build_log_lock
     ret
 .endp
-.proc build_log_get                         ; نص جديد = stdout + stderr (حرّره بـ g_free)
+.proc build_log_get                         
     local a:gpointer, b:gpointer, r:gpointer
 .shadow
     invoke g_mutex_lock,addr build_log_lock
@@ -100,10 +100,10 @@
 .proc asm_error_tooltip , attrs:gpointer, _mark:gpointer, ud:gpointer
 .shadow
     invoke g_object_get_data,_mark,str$("msg")
-    invoke g_strdup,rax                     ; GTK يحرّر النتيجة
+    invoke g_strdup,rax                     
     ret
 .endp
-.proc asm_errors_setup_view , _view:gpointer    ; استدعِها لكل GtkSourceView عند إنشائه
+.proc asm_errors_setup_view , _view:gpointer     
     local a:gpointer, rgba:GdkRGBA
 .shadow
     invoke gtk_source_view_set_show_line_marks,_view,TRUE
@@ -155,8 +155,8 @@
                 mov p,rv(g_build_filename,[rax].OFile.Path,[rax].OFile.FileName,0)
             .else
                 mov rax,o
-                .if [rax].OFile.Dir
-                    mov p,rv(g_build_filename,Current_Prj_Path,[rax].OFile.Dir,[rax].OFile.FileName,0)
+                .if [rax].OFile.DirID
+                    mov p, rv(GetDirsStr, o);rv(g_build_filename,Current_Prj_Path,[rax].OFile.DirID,[rax].OFile.FileName,0)
                 .else
                     mov rax,o
                     mov p,rv(g_build_filename,Current_Prj_Path,[rax].OFile.FileName,0)
@@ -185,61 +185,56 @@
     ret
 .endp
 
-.proc build_errors_mark , _file:gpointer, _line:gint, _kind:gpointer, _msg:gpointer
-    local full:gpointer, ofile:gpointer, sbuf:gpointer, cat:gpointer
-    local it:GtkTextIter, m:gpointer, txtc:gpointer
-.shadow
-    .if _line==0
-        ret
-    .endif
-    invoke g_path_is_absolute,_file
-    .if eax
-        mov full,rv(g_strdup,_file)
-    .else
-        mov full,rv(g_build_filename,Current_Prj_Path,_file,0)
-    .endif
-    mov ofile,rv(build_errors_find_ofile,full)
-    invoke g_free,full
-    .if ofile==0
-        ret
-    .endif
-    mov rcx,ofile
-    mov rax,[rcx+7*8];.OFile.buffer;[rax].OFile.buffer
-    mov sbuf,rax
-    .if sbuf==0
-        ret
-    .endif
-    ;mov ofile,rv(Files_Get_OFile_From_Name,full)
-    ;invoke g_free,full
-    ;.if ofile==0
-    ;    ret                                 ; الملف غير مفتوح
-    ;.endif
-    ; mov sbuf,<GtkSourceBuffer الخاص بهذا الـ OFile>   ← عدّل حسب هيكلك
-    .if err_bufs==0
-        mov err_bufs,rv(g_ptr_array_new)
-    .endif
-    invoke g_ptr_array_find,err_bufs,sbuf,0
-    .if eax==0
-        invoke g_object_ref,sbuf
-        invoke g_ptr_array_add,err_bufs,sbuf
-    .endif
-    dec _line
-    invoke gtk_text_buffer_get_iter_at_line,sbuf,addr it,_line
-    mov rax,_kind
-    mov al,byte ptr [rax]
-    or  al,20h
-    .if al=="w"
-        lea rax,cat_warning
-    .else
-        lea rax,cat_error
-    .endif
-    mov cat,rax
-    mov m,rv(gtk_source_buffer_create_source_mark,sbuf,0,cat,addr it)
-    mov txtc,rv(g_strdup,_msg)
-    invoke g_object_set_data_full,m,str$("msg"),txtc,addr asm_free_cb
-    ret
-.endp
-;---------------------------------------------------------------- التحليل
+	.proc build_errors_mark , _file:gpointer, _line:gint, _kind:gpointer, _msg:gpointer
+		local full:gpointer, _ofile:gpointer, sbuf:gpointer, cat:gpointer
+		local it:GtkTextIter, m:gpointer, txtc:gpointer
+	.shadow
+		.if _line==0
+		    ret
+		.endif
+		invoke g_path_is_absolute,_file
+		.if eax
+		    mov full,rv(g_strdup,_file)
+		.else
+		    mov full,rv(g_build_filename,Current_Prj_Path,_file,0)
+		.endif
+		mov _ofile,rv(build_errors_find_ofile,full)
+		invoke g_free,full
+		.if _ofile==0
+		    ret
+		.endif
+		mov rax,_ofile
+		mov rax,[rax].OFile.buffer
+		mov sbuf,rax
+		.if sbuf==0
+		    ret
+		.endif
+
+		.if err_bufs==0
+		    mov err_bufs,rv(g_ptr_array_new)
+		.endif
+		invoke g_ptr_array_find,err_bufs,sbuf,0
+		.if eax==0
+		    invoke g_object_ref,sbuf
+		    invoke g_ptr_array_add,err_bufs,sbuf
+		.endif
+		dec _line
+		invoke gtk_text_buffer_get_iter_at_line,sbuf,addr it,_line
+		mov rax,_kind
+		mov al,byte ptr [rax]
+		or  al,20h
+		.if al=="w"
+		    lea rax,cat_warning
+		.else
+		    lea rax,cat_error
+		.endif
+		mov cat,rax
+		mov m,rv(gtk_source_buffer_create_source_mark,sbuf,0,cat,addr it)
+		mov txtc,rv(g_strdup,_msg)
+		invoke g_object_set_data_full,m,str$("msg"),txtc,addr asm_free_cb
+		ret
+	.endp
+	;---------------------------------------------------------------- التحليل
 .proc build_errors_try_rules , _l:gpointer      ; eax=1 إن طابق سطراً
     local k:gpointer, mi:gpointer, rx:gpointer
     local f:gpointer, ln:gpointer, kd:gpointer, ms:gpointer

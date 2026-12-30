@@ -2,41 +2,46 @@
 ;{ ;		Current_Prj_ ............. data
 	Current_Prj_Name			gpointer	0
 	Current_Prj_Description		gpointer	0
-	Current_Prj_MainFile			gpointer	0
-	Current_Prj_PreAssemble	gpointer	0
-	Current_Prj_PreAssemble_opt		gpointer	0
+	Current_Prj_MainFile		gpointer	0
+	Current_Prj_PreAssemble		gpointer	0
+	Current_Prj_PreAssemble_opt	gpointer	0
 	Current_Prj_Assemble		gpointer	0
-	Current_Prj_Link				gpointer	0
-	Current_Prj_Files				gpointer	0
+	Current_Prj_Link			gpointer	0
+	Current_Prj_Files			gpointer	0
 	Current_Prj_OFiles			gpointer	0
 	Current_Prj_NFiles			gint			0
-	Current_Prj_Dirs				gpointer	0
+	Current_Prj_ODirs			gpointer	0
+	Current_Prj_Dirs			gpointer	0
 	Current_Prj_NDirs			gint			0
-	Current_Prj_Path				gpointer	0
+	Current_Prj_Path			gpointer	0
 	Current_Prj_FileName		gpointer	0
 	Current_Prj_Assemble_opt	gpointer	0
-	Current_Prj_Link_opt			gpointer	0
-	Current_Prj_Run_cmd		gpointer	0
+	Current_Prj_Link_opt		gpointer	0
+	Current_Prj_Run_cmd			gpointer	0
 ;}
+
 OProject STRUCT	
-	_Name			gpointer	0
-	Description		gpointer	0
-	MainFile			gpointer	0
-	PreAssemble	gpointer	0
-	PreAssemble_opt		gpointer	0
-	Assemble		gpointer	0
-	Link				gpointer	0 
-	Files				gpointer	0
-	OFiles			gpointer	0
-	NFiles			gint			0
-	NDirs			gint			0
-	Dirs				gpointer	0	
-	Path				gpointer	0
-	FileName		gpointer	0
-	Assemble_opt	gpointer	0
-	Link_opt			gpointer	0
-	Run_cmd		gpointer	0
+	_Name						gpointer	0
+	Description					gpointer	0
+	MainFile					gpointer	0
+	PreAssemble					gpointer	0
+	PreAssemble_opt				gpointer	0
+	Assemble					gpointer	0
+	Link						gpointer	0 
+	Files						gpointer	0
+	OFiles						gpointer	0
+	NFiles						gint		0
+	NDirs						gint		0
+	Dirs						gpointer	0	
+	Path						gpointer	0
+	FileName					gpointer	0
+	Assemble_opt				gpointer	0
+	Link_opt					gpointer	0
+	Run_cmd						gpointer	0
+	ODirs						gpointer	0
 OProject ENDS
+
+
  	Current_Project OProject <>
 	TemplateProjectDialog PROTO	
 	_PROJECT_FileName	EQU	"/projects/Project.INI"
@@ -331,7 +336,8 @@ OProject ENDS
 		str2m 	Current_Prj_Run_cmd			,"./$EXE"
 					
 	.endp
-	.proc Projects_Create_New_temporary_Project	
+	comment @
+	.proc Projects_Create_New_temporary_Project2	
 		local mainasmfile	:gpointer	 
 		local mainincfile	:gpointer	
 		 		
@@ -382,7 +388,7 @@ OProject ENDS
      		call 	Projects_Save_Current_Project_And_Files
 	    	call    TreeView_Show_Current_Project 
 	                   
-	.endp	 
+	.endp	 @
 	.proc Projects_Save_Last_Project	 
 	   	;invoke Settings_InsertInProjectList	,rv(g_build_filename,Current_Prj_Path,Current_Prj_FileName,0)   
 	   	invoke InsertInProjectList			,rv(g_build_filename,Current_Prj_Path,Current_Prj_FileName,0)   
@@ -394,6 +400,9 @@ OProject ENDS
         local lfiles:gpointer
         local lfile:gpointer
         local OFilesI:gpointer
+		local lDir:gpointer
+       	local lDirs:gpointer
+        local ODirsI:gpointer
 		local _err:gpointer
 	.shadow
 	    	mov _err,0        
@@ -414,6 +423,7 @@ OProject ENDS
 			
 			mov Current_Prj_Files					,rv(g_key_file_get_string_list,	lKeyProject,"Project","Files",addr Current_Prj_NFiles,0)
 			mov Current_Prj_Dirs					,rv(g_key_file_get_string_list	,lKeyProject,"Project","Dirs",addr Current_Prj_NDirs,0)
+		
 			
 			mov Current_Prj_FileName				,rv(g_path_get_basename	,pprojectFile)
 			mov Current_Prj_Path					,rv( g_path_get_dirname		,pprojectFile)
@@ -447,6 +457,37 @@ OProject ENDS
 				mov rcx,OFilesI
 				mov gpointer ptr [rcx],0
 			.endif	
+			;----------- load Dirs
+		 	xor rax,rax
+			mov eax,Current_Prj_NDirs
+			inc rax
+			mov rcx,sizeof gpointer
+			mul rcx
+			mov Current_Prj_ODirs,rv(g_malloc0,rax)
+			mov ODirsI,rax
+			xor r12,r12
+			m2m lDirs,Current_Prj_Dirs
+			.if lDirs
+				@Projects_Load_Project_Dir@:
+				inc r12
+				mov rax,lDirs
+				mov rax,gpointer ptr [rax]
+				mov lDir,rax
+				.if rax
+					invoke Files_Dir ,lKeyProject,lDir,r12d
+					
+					mov rcx,ODirsI
+					mov gpointer ptr [rcx],rax
+					
+					add ODirsI	,sizeof gpointer 
+					add lDirs	,sizeof gpointer   
+					 			
+					jmp @Projects_Load_Project_Dir@
+				.endif
+				mov rcx,ODirsI
+				mov gpointer ptr [rcx],0
+			.endif	
+			
 			call Projects_Save_Current_Project
 			invoke g_chdir,Current_Prj_Path
 	    	invoke g_key_file_free,lKeyProject
@@ -458,8 +499,102 @@ OProject ENDS
 		.endif
     	
 	.endp  
-	
-	.proc Projects_Insert_File	,	lOFile:gpointer
+	.proto g_strv_builder_new,g_strv_builder_addv,g_strv_builder_add,g_strv_builder_end,g_strv_builder_unref
+	.proc Projects_Insert_Dir0	,	lpDirStr:gpointer,	ParentId:gpointer
+		local Dbuilder	:gpointer
+		local ODbuilder	:gpointer
+		local NewOdirr:gpointer
+	.shadow
+
+		mov Dbuilder  , rv(g_strv_builder_new)
+		mov ODbuilder , rv(g_strv_builder_new)
+		.if	Current_Prj_NDirs
+			g_strv_builder_addv(Dbuilder, Current_Prj_Dirs);
+        	g_strfreev(Current_Prj_Dirs) 
+			g_strv_builder_addv(ODbuilder, Current_Prj_ODirs);
+        	g_strfreev(Current_Prj_ODirs) 
+		.endif
+		g_strv_builder_add(Dbuilder, lpDirStr);
+		mov Current_Prj_Dirs	,rv(g_strv_builder_end,Dbuilder)  
+		g_strv_length(Current_Prj_Dirs) 
+		mov Current_Prj_NDirs	,eax   
+
+		mov  NewOdirr,rv(g_malloc0,sizeof ODirsSt)	
+		mov rbx,rax
+		m2m [rbx].ODirsSt._Name	,lpDirStr
+		.if ParentId
+			mov rcx,ParentId
+			m2m [rbx].ODirsSt.Dir   , [rcx].ODirsSt.Dir
+		.else
+			mov [rbx].ODirsSt.Dir   ,0
+		.endif
+		m2m [rbx].ODirsSt.ID   	,Current_Prj_NDirs
+		
+		g_strv_builder_add(ODbuilder, NewOdirr);
+		mov Current_Prj_ODirs	,rv(g_strv_builder_end,ODbuilder)  
+		g_strv_builder_unref(Dbuilder)
+		g_strv_builder_unref(ODbuilder)
+		mov rax,NewOdirr
+	.endp  
+	.proc Projects_Insert_Dir uses rbx, lpDirStr:gpointer, ParentId:gpointer
+		local Dbuilder  :gpointer
+		local NewOdirr  :gpointer
+		local ParentPath  :gpointer
+		local DirPath  :gpointer
+	.shadow
+		.if ParentId
+			mov rbx,ParentId
+			mov ParentPath,rv(GetDirsStrForDirById,[rbx].ODirsSt.ID)
+		.else
+			mov ParentPath,rv(GetDirsStrForDirById,0)
+		.endif
+		
+		mov DirPath,rv(g_build_filename,ParentPath,lpDirStr,0)						
+		invoke g_mkdir,DirPath,01c0h
+		
+		mov Dbuilder, rv(g_strv_builder_new)
+		.if Current_Prj_NDirs
+		    g_strv_builder_addv(Dbuilder, Current_Prj_Dirs)
+		    g_strfreev(Current_Prj_Dirs)
+		.endif
+		g_strv_builder_add(Dbuilder, lpDirStr)
+		mov Current_Prj_Dirs, rv(g_strv_builder_end, Dbuilder)
+		g_strv_builder_unref(Dbuilder)
+
+		mov eax, Current_Prj_NDirs
+		inc eax
+		mov Current_Prj_NDirs, eax
+
+		mov NewOdirr, rv(g_malloc0, sizeof ODirsSt)
+		mov rbx, rax
+		m2m [rbx].ODirsSt._Name, lpDirStr
+		;m2m [rbx].ODirsSt.Dir,   ParentId
+		.if ParentId
+			mov rcx,ParentId
+			m2m [rbx].ODirsSt.Dir   , [rcx].ODirsSt.ID
+		.else
+			mov [rbx].ODirsSt.Dir   ,0
+		.endif
+		m2m [rbx].ODirsSt.ID,    Current_Prj_NDirs
+
+		mov eax, Current_Prj_NDirs
+		inc eax
+		imul rax, sizeof gpointer           
+		mov Current_Prj_ODirs, rv(g_realloc, Current_Prj_ODirs, rax)
+
+		mov ecx, Current_Prj_NDirs
+		dec ecx                               
+		mov rdx, NewOdirr
+		mov [rax + rcx*8], rdx               
+		inc ecx
+		mov gpointer ptr [rax + rcx*8], 0               
+
+		mov rax, NewOdirr
+		;g_free(DirPath)
+		;g_free(ParentPath)
+	.endp
+		
+	.proc Projects_Insert_File	uses rbx r12,	lOFile:gpointer
 		local oldOFiles	:gpointer
 		local oldFiles	:gpointer
 		local lfiles:gpointer
@@ -476,8 +611,8 @@ OProject ENDS
 		mov rcx,sizeof gpointer
 		mul rcx
 		mov byte_,rax
-		mov Current_Prj_OFiles,rv(g_malloc,byte_)
-		mov Current_Prj_Files ,rv(g_malloc,byte_)
+		mov Current_Prj_OFiles,rv(g_malloc0,byte_)
+		mov Current_Prj_Files ,rv(g_malloc0,byte_)
 		mov rcx,oldOFiles
 		mov rdx,Current_Prj_OFiles
 		mov r8,oldFiles
@@ -557,8 +692,9 @@ OProject ENDS
     	xor rax,rax      		
 	.endp	 
 	
-	.proc Projects_Save_Current_Project	  	 
+	.proc Projects_Save_Current_Project	  	uses r12 rbx 
         local lfiles	:gpointer     
+        local lDirs	:gpointer     
         local FullPName	:gpointer
         local lKeyProject	:gpointer
         local _err:gpointer
@@ -584,27 +720,43 @@ OProject ENDS
 		
 		invoke g_key_file_set_string_list,lKeyProject,"Project","Files",Current_Prj_Files,Current_Prj_NFiles
 		;.if Current_Prj_NDirs
-			invoke g_key_file_set_string_list,	lKeyProject,"Project","Dirs",Current_Prj_Dirs,Current_Prj_NDirs
+		invoke g_key_file_set_string_list,	lKeyProject,"Project","Dirs",Current_Prj_Dirs,Current_Prj_NDirs
  		;.endif
         m2m	lfiles,Current_Prj_OFiles
-	.if lfiles
-    	 @@:
-    	 mov rax,lfiles
-		 mov rax,gpointer ptr [rax]
-		 .if rax
-			Helpers_SaveKeyString_RAX [rax].OFile._Name 				,lKeyProject ,[rax].OFile.FileName,"Name",[rax].OFile._Name
-			Helpers_SaveKeyString_RAX [rax].OFile.Description 			,lKeyProject ,[rax].OFile.FileName,"Description",[rax].OFile.Description
-			Helpers_SaveKeyString_RAX [rax].OFile.ProgrammingLanguage 	,lKeyProject ,[rax].OFile.FileName,"ProgrammingLanguage",[rax].OFile.ProgrammingLanguage
-			Helpers_SaveKeyString_RAX [rax].OFile.StyleScheme 			,lKeyProject ,[rax].OFile.FileName,"StyleScheme",[rax].OFile.StyleScheme
-			Helpers_SaveKeyString_RAX [rax].OFile.icon 					,lKeyProject ,[rax].OFile.FileName,"icon",[rax].OFile.icon
-			Helpers_SaveKeyString_RAX [rax].OFile.Dir 					,lKeyProject ,[rax].OFile.FileName,"Dir",[rax].OFile.Dir
-			Helpers_SaveKeyString_RAX [rax].OFile.Content 				,lKeyProject ,[rax].OFile.FileName,"Content",[rax].OFile.Content
-			Helpers_SaveKeyString_RAX [rax].OFile.LangID 				,lKeyProject ,[rax].OFile.FileName,"LangID",[rax].OFile.LangID
-			add lfiles,sizeof gpointer    			
-			jmp @B
-		 .endif       		
-	.endif
+		.if lfiles
+			 @@:
+			 mov rax,lfiles
+			 mov rax,gpointer ptr [rax]
+			 .if rax
+				Helpers_SaveKeyString_RAX [rax].OFile._Name 				,lKeyProject ,[rax].OFile.FileName,"Name",[rax].OFile._Name
+				Helpers_SaveKeyString_RAX [rax].OFile.Description 			,lKeyProject ,[rax].OFile.FileName,"Description",[rax].OFile.Description
+				Helpers_SaveKeyString_RAX [rax].OFile.ProgrammingLanguage 	,lKeyProject ,[rax].OFile.FileName,"ProgrammingLanguage",[rax].OFile.ProgrammingLanguage
+				Helpers_SaveKeyString_RAX [rax].OFile.StyleScheme 			,lKeyProject ,[rax].OFile.FileName,"StyleScheme",[rax].OFile.StyleScheme
+				Helpers_SaveKeyString_RAX [rax].OFile.icon 					,lKeyProject ,[rax].OFile.FileName,"icon",[rax].OFile.icon
+				Helpers_SaveKeyinteger_RAX [rax].OFile.DirID 				,lKeyProject ,[rax].OFile.FileName,"DirID",[rax].OFile.DirID
+				Helpers_SaveKeyString_RAX [rax].OFile.Content 				,lKeyProject ,[rax].OFile.FileName,"Content",[rax].OFile.Content
+				Helpers_SaveKeyString_RAX [rax].OFile.LangID 				,lKeyProject ,[rax].OFile.FileName,"LangID",[rax].OFile.LangID
+				add lfiles,sizeof gpointer    			
+				jmp @B
+			 .endif       		
+		.endif
+        m2m	lDirs,Current_Prj_ODirs
+		.if lDirs
+			 @@:
+			 mov rax,lDirs
+			 mov rax,gpointer ptr [rax]
+			 .if rax
+		;	 printf("[rax].ODirsSt._Name %s;\n",[rax].ODirsSt._Name)
+comment &	&
 
+				Helpers_SaveKeyString_RAX 	[rax].ODirsSt.Path 				,lKeyProject ,[rax].ODirsSt._Name,"Path"	,[rax].ODirsSt.Path
+				Helpers_SaveKeyInteger_RAX 	[rax].ODirsSt.Dir 				,lKeyProject ,[rax].ODirsSt._Name,"DirID"		,[rax].ODirsSt.Dir
+				Helpers_SaveKeyInteger_RAX 	[rax].ODirsSt.ID 				,lKeyProject ,[rax].ODirsSt._Name,"ID"		,[rax].ODirsSt.ID
+
+				add lDirs,sizeof gpointer    			
+				jmp @B
+			 .endif       		
+		.endif
     	;save to file
     	mov FullPName,rv(g_build_filename,Current_Prj_Path,Current_Prj_FileName,0)
 		mov _err,0 

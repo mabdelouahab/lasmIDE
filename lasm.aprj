@@ -2,7 +2,7 @@
 Name=lasm
 Description=lasm
 MainFile=main.asm
-Assemble=uasm262  -elf64   $SRC   
+Assemble=uasm  -elf64   $SRC   
 Link=gcc  -o $EXE $OBJ  -rdynamic
 Link_opt=pkg-config --libs vte-2.91 gtk+-3.0 cairo  gtksourceview-3.0 gobject-2.0 
 Run_cmd=./$EXE 
@@ -15,7 +15,7 @@ Description=main
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asm.svg
-LangID=ASM
+LangID=Assembly Source
 
 [main.inc]
 Name=main
@@ -23,7 +23,7 @@ Description=main
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [inputbox.asm]
 Name=inputbox
@@ -31,7 +31,7 @@ Description=inputbox
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asm.svg
-LangID=ASM
+LangID=Assembly Source
 
 [Helpers.inc]
 Name=Helpers
@@ -39,7 +39,7 @@ Description=Helpers
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [Settings.inc]
 Name=Settings
@@ -47,7 +47,7 @@ Description=Settings
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [icons.inc]
 Name=icons
@@ -55,7 +55,7 @@ Description=icons
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [STNG.inc]
 Name=STNG
@@ -63,7 +63,7 @@ Description=STNG
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [spawn.inc]
 Name=spawn
@@ -71,7 +71,7 @@ Description=spawn
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [build.inc]
 Name=build
@@ -79,7 +79,7 @@ Description=build
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [Wedg_Dialog_Project_Option.wedg]
 Name=Wedg_Dialog_Project_Option
@@ -87,7 +87,7 @@ Description=Wedg_Dialog_Project_Option
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [files.inc]
 Name=files
@@ -95,7 +95,7 @@ Description=files
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [Notebook.inc]
 Name=Notebook
@@ -103,7 +103,7 @@ Description=Notebook
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [TreeView.inc]
 Name=TreeView
@@ -111,7 +111,7 @@ Description=TreeView
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [Projects.inc]
 Name=Projects
@@ -119,7 +119,7 @@ Description=Projects
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [TemplateProjectDialog.wedg]
 Name=TemplateProjectDialog
@@ -127,7 +127,7 @@ Description=TemplateProjectDialog
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [mainwindow.wedg]
 Name=mainwindow
@@ -135,7 +135,7 @@ Description=mainwindow
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [MainWindow.inc]
 Name=MainWindow
@@ -143,7 +143,7 @@ Description=MainWindow
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [signal_connect.asm]
 Name=signal_connect
@@ -151,7 +151,7 @@ Description=signal_connect
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asm.svg
-LangID=ASM
+LangID=Assembly Source
 
 [findandreplace.wedg]
 Name=findandreplace
@@ -159,7 +159,7 @@ Description=findandreplace
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [include.inc]
 Name=include
@@ -167,7 +167,7 @@ Description=include
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [FilesTypes.wedg]
 Name=FilesTypes
@@ -175,7 +175,7 @@ Description=FilesTypes
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [folding.inc]
 Name=folding
@@ -183,7 +183,7 @@ Description=folding
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [Cfolding.inc]
 Name=Cfolding
@@ -191,7 +191,7 @@ Description=Cfolding
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [wterminal.inc]
 Name=wterminal
@@ -199,7 +199,7 @@ Description=wterminal
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [/include/invoke.inc]
 Name=invoke
@@ -207,7 +207,7 @@ Description=invoke
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [/include/try.inc]
 Name=try
@@ -215,7 +215,7 @@ Description=try
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [/muasm/mmacros.inc]
 Name=mmacros
@@ -223,7 +223,7 @@ Description=mmacros
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [buildlog.inc]
 Name=buildlog
@@ -231,7 +231,7 @@ Description=buildlog
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-LangID=INCASM
+LangID=Assembly Include
 
 [vte_colors.asm]
 Name=main
@@ -239,4 +239,4 @@ Description=vte_colors
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=asm.svg
-LangID=ASM
+LangID=Assembly Source

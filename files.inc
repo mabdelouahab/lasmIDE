@@ -9,7 +9,6 @@
         viewer				gpointer	0
 		buffer				gpointer	0
 		NotebookPage		gpointer	0
-		Dir 				gpointer	0
 		Content				gpointer	0
 		Modified			gpointer	0
 		Path				gpointer	0
@@ -20,11 +19,25 @@
 		Sel_Start_Off		sdword 		-1
 		Sel_End_Off			sdword 		-1
 		tab_width			dword		4
+		DirID				word	0
 		allow_mixed			byte		TRUE
 		tab_mode			BYTE		1
 		skip_regex 			gpointer	0; GRegex*
 		cont_regex			gpointer	0; GRegex*
 	OFile		ENDS
+
+	ODirsSt STRUCT	
+		Dir							gint		0
+		ID							gint		0
+		NDirs						gint		0
+		NFiles						gint		0
+		Path						gpointer	0	
+		_Name						gpointer	0
+		OFiles						gpointer	0
+		ODirs						gpointer	0
+		_iter 						GtkTreeIter <>
+	ODirsSt ENDS
+
 
 	FoldRule struct
 		regex       gpointer    ?   ; GRegex*
@@ -162,192 +175,173 @@
 		invoke g_free,pList
 	@@x:
 	.endp
-	.proc Files_Create_ASM_File,FName	:gpointer
-        local FFileName	:gpointer
-	.shadow
- 
-        mov FFileName,rv(g_strconcat,FName,str$(".asm"),0)
-        invoke g_malloc0,sizeof OFile    
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"assembly" 
-		str2m 	[rcx].OFile.StyleScheme			,"assembly"	 
-		str2m 	[rcx].OFile.icon				,"asmfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0	
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
-		ret
-	.endp	;Files_Create_ASM_File ENDP
-	.proc Files_Create_INC_File,FName	:gpointer
-        local FFileName	:gpointer
-	.shadow
- 
-        mov FFileName,rv(g_strconcat,FName,str$(".inc"),0)
-        invoke g_malloc0,sizeof OFile      
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"assembly" 
-		str2m 	[rcx].OFile.StyleScheme			,"assembly"	 
-		str2m 	[rcx].OFile.icon				,"incfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0							
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
 
-	
-		ret
-	.endp	;Files_Create_INC_File ENDP
-	.proc Files_Create_WEDG_File,FName	:gpointer
-        local FFileName	:gpointer
-	.shadow         
-        mov FFileName,rv(g_strconcat,FName,str$(".wedg"),0)
-        invoke g_malloc0,sizeof OFile      
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"assembly" 
-		str2m 	[rcx].OFile.StyleScheme			,"assembly"	 
-		str2m 	[rcx].OFile.icon				,"wedgfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0							
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
-
-	
-		ret
-	.endp	;Files_Create_WEDG_File ENDP
-	.proc Files_Create_C_File,FName	:gpointer
-        local FFileName	:gpointer
+	.proc FindDirByID  uses rbx rcx rdi ,dID:gint
 	.shadow
-        
-        mov FFileName,rv(g_strconcat,FName,str$(".c"),0)
-        invoke g_malloc0,sizeof OFile      
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"c" 
-		str2m 	[rcx].OFile.StyleScheme			,"c"	 
-		str2m 	[rcx].OFile.icon				,"cfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0							
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
-
-	
-		ret
-	.endp	;Files_Create_C_File ENDP
-	.proc Files_Create_H_File,FName	:gpointer
-        local FFileName	:gpointer
+		.if Current_Prj_ODirs && Current_Prj_NDirs
+			mov rbx, Current_Prj_ODirs
+			mov ecx, Current_Prj_NDirs
+			xor rdi, rdi
+		@@:
+			mov rax, [rbx + rdi * 8]     
+			.if rax
+				mov edx, [rax].ODirsSt.ID
+				.if edx == dID
+					.return 
+				.endif            
+			.endif
+			inc rdi
+			cmp edi, ecx
+			jb @B
+		.endif
+		xor rax, rax
+	.endp
+	.proc GetDirsStr0 uses rbx rsi rdi ,dID:gint
+		LOCAL pRes:gpointer
+		LOCAL pTemp:gpointer
 	.shadow
-        
-        mov FFileName,rv(g_strconcat,FName,str$(".h"),0)
-        invoke g_malloc0,sizeof OFile      
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"c" 
-		str2m 	[rcx].OFile.StyleScheme			,"c"	 
-		str2m 	[rcx].OFile.icon				,"hfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0							
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
-
+		mov pRes, 0
+		mov edi, dID
+	@@:
+		.if edi
+			invoke FindDirByID, edi
+			.if rax
+				mov rbx, rax                
+				mov rsi, [rbx].ODirsSt._Name
+				mov edi, [rbx].ODirsSt.Dir   
+				.if rsi==0
+					jmp @B
+				.endif
+				.if pRes == 0
+					mov pRes, rv(g_strdup, rsi)
+				.else
+					mov pTemp, rv(g_build_filename, rsi, pRes, 0)
+					invoke g_free, pRes
+					mov rax, pTemp
+					mov pRes, rax
+				.endif
+				jmp @B
+			.endif
+		.endif
+		mov rax, pRes
+	.endp
 	
-		ret
-	.endp	;Files_Create_H_File ENDP
-	.proc Files_Create_TXT_File,FName	:gpointer
-        local FFileName	:gpointer
+	.proc GetDirsStr2 uses rbx rsi rdi ,pOFile:gpointer
+		LOCAL pRes:gpointer
+		LOCAL pTemp:gpointer
+		local pPath:gpointer
 	.shadow
-        
-        mov FFileName,rv(g_strconcat,FName,str$(".txt"),0)
-        invoke g_malloc0,sizeof OFile      
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"text" 
-		str2m 	[rcx].OFile.StyleScheme			,"classic"	 
-		str2m 	[rcx].OFile.icon				,"txtfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0							
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
-
-	
-		ret
-	.endp	;Files_Create_TXT_File ENDP
-	.proc Files_Create_RC_File,FName	:gpointer
-        local FFileName	:gpointer
+		mov rax, pOFile
+		.if rax && [rax].OFile.DirID 
+			xor rdi,rdi  
+			mov di,[rax].OFile.DirID
+	 		mov pRes, 0
+		@@:
+			.if edi
+				invoke FindDirByID, edi
+				.if rax
+					mov rbx, rax                
+					mov rsi, [rbx].ODirsSt._Name
+					mov edi, [rbx].ODirsSt.Dir   
+					.if rsi==0
+						jmp @B
+					.endif
+					.if pRes == 0
+						mov pRes, rv(g_strdup, rsi)
+					.else
+						mov pTemp, rv(g_build_filename, rsi, pRes, 0)
+						invoke g_free, pRes
+						mov rax, pTemp
+						mov pRes, rax
+					.endif
+					jmp @B
+				.endif
+			.endif
+			mov rax, pOFile
+			.if pRes != 0
+				mov pPath, rv(g_build_filename, Current_Prj_Path, pRes, [rax].OFile.FileName, 0)
+				invoke g_free, pRes
+			.else
+				mov pPath, rv(g_build_filename, Current_Prj_Path, [rax].OFile.FileName, 0)
+			.endif
+		.else
+			mov pPath, rv(g_build_filename, Current_Prj_Path, [rax].OFile.FileName, 0)
+		.endif
+	.endp
+	.proc GetDirsStr uses rbx rsi rdi, pOFile:gpointer
+		LOCAL pRes:gpointer
+		LOCAL pTemp:gpointer
+		LOCAL pPath:gpointer
 	.shadow
-        
-        mov FFileName,rv(g_strconcat,FName,str$(".rc"),0)
-        invoke g_malloc0,sizeof OFile      
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"rc" 
-		str2m 	[rcx].OFile.StyleScheme			,"classic"	 
-		str2m 	[rcx].OFile.icon				,"rcfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0							
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
-
+		mov rax, pOFile
+		.if [rax].OFile.DirID   
+			xor rdi,rdi
+			mov di, [rax].OFile.DirID       
+			mov pRes, 0
+		@@:
+			.if edi
+				invoke FindDirByID, edi
+				.if rax
+					mov rbx, rax                
+					mov rsi, [rbx].ODirsSt._Name
+					mov edi, [rbx].ODirsSt.Dir   
+					.if rsi == 0
+						jmp @B
+					.endif
+					.if pRes == 0
+						mov pRes, rv(g_strdup, rsi)
+					.else
+						mov pTemp, rv(g_build_filename, rsi, pRes, 0)
+						invoke g_free, pRes
+						mov rax, pTemp
+						mov pRes, rax
+					.endif
+					jmp @B
+				.endif
+			.endif
+			mov rax, pOFile
+			.if pRes != 0
+				mov pPath, rv(g_build_filename, Current_Prj_Path, pRes, [rax].OFile.FileName, 0)
+				invoke g_free, pRes
+			.else
+				mov pPath, rv(g_build_filename, Current_Prj_Path, [rax].OFile.FileName, 0)
+			.endif
+		.else
+			mov pPath, rv(g_build_filename, Current_Prj_Path, [rax].OFile.FileName, 0)
+		.endif
+		mov rax, pPath                     
+	.endp
 	
-		ret
-	.endp	;Files_Create_RC_File ENDP
+	.proc GetDirsStrForDirById uses rbx rsi rdi, DId:gint
+		LOCAL pRes:gpointer
+		LOCAL pTemp:gpointer
+		LOCAL pPath:gpointer
+	.shadow
+		@@:
+		.if edi
+			invoke FindDirByID, DId
+			.if rax
+				mov rbx, rax                
+				mov rsi, [rbx].ODirsSt._Name
+				mov edi, [rbx].ODirsSt.Dir   
+				.if rsi == 0
+					jmp @B
+				.endif
+				.if pRes == 0
+					mov pRes, rv(g_build_filename, Current_Prj_Path, rsi, 0);rv(g_strdup, rsi)
+				.else
+					mov pTemp, rv(g_build_filename, rsi, pRes, 0)
+					invoke g_free, pRes
+					mov rax, pTemp
+					mov pRes, rax
+				.endif
+				jmp @B
+			.endif
+		.else
+			mov rax,Current_Prj_Path 
+		.endif
+	.endp
+	
 ;إنشاء ملف حسب قائمة أنواع الملفات
 	.proc Files_Create_FT_File,FName	:gpointer,FTypeName		:gpointer,ExtStr	:gpointer
         local FFileName	:gpointer
@@ -367,7 +361,7 @@
 		mov 	[rcx].OFile.viewer				,0	 
 		mov 	[rcx].OFile.buffer				,0	 
 		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
+		mov 	[rcx].OFile.DirID				,0	 
 		mov 	[rcx].OFile.Content				,0							
 		mov 	[rcx].OFile.Path				,0							
 		mov 	[rcx].OFile.Sel_Start_Off		,-1							
@@ -401,7 +395,7 @@
 		mov 	[rcx].OFile.viewer				,0	 
 		mov 	[rcx].OFile.buffer				,0	 
 		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
+		mov 	[rcx].OFile.DirID				,0	 
 		mov 	[rcx].OFile.Content				,0							
 		mov 	[rcx].OFile.Path				,0							
 		mov 	[rcx].OFile.Sel_Start_Off		,-1							
@@ -410,34 +404,8 @@
 		mov rax,rcx
 		ret
 	.endp	;Files_Create_ANY_File ENDP
-	.proc Files_Create_XML_File,FName	:gpointer
-        local FFileName	:gpointer
-	.shadow
-        
-        mov FFileName,rv(g_strconcat,FName,str$(".xml"),0)
-        invoke g_malloc0,sizeof OFile      
-        mov rcx,rax  
-		m2m 	[rcx].OFile._Name				,FName		
-        m2m 	[rcx].OFile.FileName			,FFileName
-		m2m 	[rcx].OFile.Description			,FName	 
-		str2m 	[rcx].OFile.ProgrammingLanguage	,"xml" 
-		str2m 	[rcx].OFile.StyleScheme			,"assembly"	 
-		str2m 	[rcx].OFile.icon				,"xmlfileicon" 
-		mov 	[rcx].OFile.viewer				,0	 
-		mov 	[rcx].OFile.buffer				,0	 
-		mov 	[rcx].OFile.NotebookPage		,0	 
-		mov 	[rcx].OFile.Dir					,0	 
-		mov 	[rcx].OFile.Content				,0							
-		mov 	[rcx].OFile.Path				,0							
-		mov 	[rcx].OFile.Sel_Start_Off		,-1							
-		mov 	[rcx].OFile.Sel_End_Off			,-1		
-		mov 	[rcx].OFile.FoldList			,0		
-		mov rax,rcx
-
-	
-		ret
-	.endp	;Files_Create_XML_File ENDP
-	.proc Files_Save_Content,pOFile	:gpointer
+ 
+	.proc Files_Save_Content uses rbx r12 ,pOFile	:gpointer
 		local   buf			:gpointer
 		local   content		:gpointer
 		local __start_iter	:GtkTextIter
@@ -452,8 +420,8 @@
 		.if	[rax].OFile.Path
     		mov FullPName,rv(g_build_filename,[rax].OFile.Path,[rax].OFile.FileName,0)		
 		.else
-			.if	[rax].OFile.Dir
-				mov FullPName,rv(g_build_filename,Current_Prj_Path,[rax].OFile.Dir,[rax].OFile.FileName,0)
+			.if	[rax].OFile.DirID
+				mov FullPName, rv(GetDirsStr, rax);rv(g_build_filename,Current_Prj_Path,[rax].OFile.DirID,[rax].OFile.FileName,0)
 			.else
 				mov FullPName,rv(g_build_filename,Current_Prj_Path,[rax].OFile.FileName,0)
 			.endif
@@ -551,6 +519,33 @@
 	    Helpers_Load_Pixbuf_From_File(Ifile_)
  	    ret
     .endp	 
+    comment @
+ODirsSt STRUCT	
+	Dir							gint		0
+	ID							gint		0
+	NDirs						gint		0
+	NFiles						gint		0
+	Path						gpointer	0	
+	_Name						gpointer	0
+	OFiles						gpointer	0
+	ODirs						gpointer	0
+ODirsSt ENDS
+@
+	.proc Files_Dir uses r12,lKeyProject	:gpointer ,Dir_Key_	:gpointer,D_Id	:dword
+	local lng_ID:gpointer
+	.shadow		
+        invoke g_malloc0,sizeof ODirsSt    
+        mov rbx,rax  
+		m2m [rbx].ODirsSt._Name					,Dir_Key_
+		mov [rbx].ODirsSt.Dir					,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"DirID",0)
+		mov [rbx].ODirsSt.ID					,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"ID",0)
+		.if  [rbx].ODirsSt.ID==0
+			m2m  [rbx].ODirsSt.ID,D_Id
+		.endif
+		mov [rbx].ODirsSt.Path					,rv(g_key_file_get_string,		lKeyProject,Dir_Key_,"Path",0)
+		mov rax,rbx
+	.endp	 
+
 	.proc Files_Load,lKeyProject	:gpointer ,file_Key_	:gpointer
 	local lng_ID:gpointer
 	.shadow		
@@ -561,7 +556,7 @@
 		mov [rbx].OFile.ProgrammingLanguage	,rv(g_key_file_get_string,	lKeyProject,file_Key_,"ProgrammingLanguage",0)
 		mov [rbx].OFile.StyleScheme			,rv(g_key_file_get_string,	lKeyProject,file_Key_,"StyleScheme",0)
 		mov [rbx].OFile.icon				,rv(g_key_file_get_string,	lKeyProject,file_Key_,"icon",0)
-		mov [rbx].OFile.Dir					,rv(g_key_file_get_string,	lKeyProject,file_Key_,"Dir",0)
+		mov [rbx].OFile.DirID				,rvI2(g_key_file_get_integer,	lKeyProject,file_Key_,"DirID",0)
 		mov [rbx].OFile.LangID				,rv(g_key_file_get_string,	lKeyProject,file_Key_,"LangID",0)
 		m2m [rbx].OFile.FileName			,file_Key_
 		mov [rbx].OFile.viewer				,0	 
@@ -613,7 +608,7 @@
 		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"ProgrammingLanguage",[rax].OFile.ProgrammingLanguage
 		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"StyleScheme"		,[rax].OFile.StyleScheme
 		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"icon"				,[rax].OFile.icon
-		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"Dir"				,[rax].OFile.Dir
+		Helpers_invoke_Save_rax g_key_file_set_integer,lKeyProject,[rax].OFile.FileName,"DirID"				,[rax].OFile.DirID
 		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"Content"			,[rax].OFile.Content
 		
 		ret
@@ -621,10 +616,8 @@
 	folding_processing_Text proto :gpointer,:gint,:gpointer
 	.proc Files_Text_Buffer_Changed,textbuffer:gpointer, pOFile:gpointer
 	.shadow
- 
 		mov rax,pOFile
 		mov [rax].OFile.Modified,-1
- 
  	.endp	 
 	.proc Files_Load_contents,pOFile	:gpointer
  		local lfcontents	:gpointer
@@ -651,13 +644,12 @@
 		.if	[rax].OFile.Path
     			mov FullPName,rv(g_build_filename,[rax].OFile.Path,[rax].OFile.FileName,0)		
 		.else
-			.if	[rax].OFile.Dir
-				mov FullPName,rv(g_build_filename,Current_Prj_Path,[rax].OFile.Dir,[rax].OFile.FileName,0)
+			.if	[rax].OFile.DirID
+				mov FullPName, rv(GetDirsStr, pOFile);rv(g_build_filename,Current_Prj_Path,[rax].OFile.DirID,[rax].OFile.FileName,0)
 			.else
 				mov FullPName,rv(g_build_filename,Current_Prj_Path,FileName,0)
 			.endif
 		.endif
-
         .if rv(g_file_get_contents,FullPName,addr lfcontents, 0, 0)
 			invoke gtk_source_buffer_new,0
 			mov rcx,pOFile

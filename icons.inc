@@ -11,7 +11,7 @@
 	Icons_RC_PixBuf		gpointer	0
 	Icons_ANY_PixBuf	gpointer	0
 	Icons_FLDRO_PixBuf	gpointer	0
-	Icons_FLDRC_PixBuf	gpointer	0
+;	Icons_FLDRC_PixBuf	gpointer	0
 	;Icons_PRJ_PixBuf	gpointer	0
 	
 .CODE	
@@ -27,10 +27,11 @@ IncIconBinPixBuf MACRO iconn,Icons_
 % 	mov Icons_	,rv(Helpers_Load_Pixbuf_From_Data,addr L&iconn&	,L&iconn&_sz)	
 ENDM
 	.proc Icons_Init
-	IncIconBinPixBuf asm	,Icons_ASM_PixBuf
-	IncIconBinPixBuf inc	,Icons_INC_PixBuf
-	IncIconBinPixBuf wedg	,Icons_WIDG_PixBuf
-	IncIconBinPixBuf prj	,Icons_PRJ_PixBuf
+		IncIconBinPixBuf asm	,Icons_ASM_PixBuf
+		IncIconBinPixBuf inc	,Icons_INC_PixBuf
+		IncIconBinPixBuf wedg	,Icons_WIDG_PixBuf
+		IncIconBinPixBuf prj	,Icons_PRJ_PixBuf
+		IncIconBinPixBuf folder	,Icons_FLDRC_PixBuf
 
  		;.if		Settings_Icons_ASM==0
  		;	mov Icons_ASM_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr asmfileicon	,asmfileiconSZ)
@@ -83,11 +84,11 @@ ENDM
 		.else
 			mov Icons_FLDRO_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_FLDRO)
  		.endif
- 		.if		Settings_Icons_FLDRC==0
-			mov Icons_FLDRC_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr folderclosedicon	,folderclosediconSZ)
-		.else
-			mov Icons_FLDRC_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_FLDRC)
- 		.endif
+ 	;	.if		Settings_Icons_FLDRC==0
+	;		mov Icons_FLDRC_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr folderclosedicon	,folderclosediconSZ)
+	;	.else
+	;		mov Icons_FLDRC_PixBuf,rv(Helpers_Load_Pixbuf_From_File,Settings_Icons_FLDRC)
+ 	;	.endif
  	;	.if		Settings_Icons_PRJ==0
 	;		mov Icons_PRJ_PixBuf	,rv(Helpers_Load_Pixbuf_From_Data,addr projecticon	,projecticonSZ)
 	;	.else

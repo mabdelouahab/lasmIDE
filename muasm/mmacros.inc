@@ -41,6 +41,14 @@ rvI4 macro fn_,arg_:vararg
     ENDIF
    % EXITM<eax>
 endm
+rvI2 macro fn_,arg_:vararg
+    IFB <arg_>
+        invoke fn_
+    ELSE
+        invoke fn_,arg_
+    ENDIF
+   % EXITM<ax>
+endm
 rvR8 macro fn_,arg_:vararg
     IFB <arg_>
         invoke fn_
@@ -539,15 +547,17 @@ endm
 		.code
 			align 16
 		procName PROC PUBLIC usesreg
-	IF @Platform EQ ELF64
-		local __lasm_align_pad:QWORD
-	ENDIF
+		IF @Platform EQ ELF64
+			local __lasm_align_pad:QWORD
+		ENDIF
 
 	ELSE
 		IF @Platform EQ WIN64
 			.code
 				align 16
 			procName PROC usesreg __Args
+	
+
 		ELSEIF @Platform EQ ELF64
 			strArgs equ <>
 			j___=1
@@ -563,7 +573,7 @@ endm
 			.code
 				align 16
 			procName PROC PUBLIC usesreg strArgs	
-local __lasm_align_pad:QWORD
+			local __lasm_align_pad:QWORD
 			j___=1
 			FOR __varg,<__Args>
 				IF j___ LT 7 
@@ -592,9 +602,28 @@ endm
  
 .endsub macro
 local space_pos ,tab_pos
+%	___lbl_ret&lastprocedureName:
 		RET
 	 lastprocedureName ENDP
 endm		
+
+	 
+	.return macro r
+		local n
+		IFNB<r>
+			n equ type( m1)
+			IF 		n eq 1
+				MOV AL,r
+			ELSEIF 	n eq 2
+				MOV AX,r
+			ELSEIF 	n eq 4
+				MOV EAX,r
+			ELSE
+				MOV RAX,r
+			ENDIF
+		ENDIF
+	%		jmp ___lbl_ret&lastprocedureName
+	endm		
 
 
 	pushrax macro
