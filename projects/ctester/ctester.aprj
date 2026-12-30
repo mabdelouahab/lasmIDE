@@ -4,8 +4,8 @@ Description=Hello World By C
 MainFile=main.c
 Assemble=gcc  $SRC  -o $EXE -m64
 Run_cmd=./$EXE
-Files=main.c;main.h;main.py;new01.h;newc.c;ww.wedg;inc01.inc;ffdd.asm;ffffff.asm;newC.c;ggtttgbgg.asm;ddfffff.s;cppp.cxx;
-Dirs=Folder01;NewCFolde;gggg;pppp;ssss;Nnnn;ppoooo;
+Files=main.c;main.h;main.py;new01.h;newc.c;ww.wedg;inc01.inc;ffdd.asm;ffffff.asm;newC.c;ggtttgbgg.asm;ddfffff.s;cppp.cxx;tttt.asm;
+Dirs=Folder01;NewCFolde;gggg;pppp;ssss;Nnnn;ppoooo;dd;ss;tt;
 
 [main.c]
 ProgrammingLanguage=c
@@ -114,6 +114,15 @@ icon=c.svg
 DirID=6
 LangID=C/C++
 
+[tttt.asm]
+Name=tttt
+Description=tttt
+ProgrammingLanguage=assembly
+StyleScheme=assembly
+icon=asm.svg
+DirID=10
+LangID=Assembly Source
+
 [Folder01]
 DirID=0
 ID=1
@@ -141,3 +150,15 @@ ID=6
 [ppoooo]
 DirID=0
 ID=7
+
+[dd]
+DirID=7
+ID=8
+
+[ss]
+DirID=8
+ID=9
+
+[tt]
+DirID=9
+ID=10

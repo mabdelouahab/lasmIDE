@@ -695,7 +695,7 @@ include folding.inc
 			.endif
 		xor rax,rax
 	.endp		
-	.proc On_Buffer_Highlight_Updated77, buffer:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,user_data:gpointer
+	.proc On_Buffer_Highlight_Updated77 uses rbx, buffer:gpointer,_start_Iter:gpointer,_end_Iter:gpointer,user_data:gpointer
 		local line:gint, line2:gint,indent:sdword, tab_width:dword
 		local iter:GtkTextIter, iter1:GtkTextIter, LText:gpointer
 		local cls:qword,iter0:GtkTextIter, iter2:GtkTextIter, nl:sdword

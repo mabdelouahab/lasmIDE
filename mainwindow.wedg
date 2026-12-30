@@ -34,7 +34,7 @@ menu_settings_highlight gpointer 0
 
 .code
 
-	.proc InitMainWindow  
+	.proc InitMainWindow uses r12  
 		local WMnQuit:gpointer ; 
 		local WMnNewFile:gpointer 
 		local position:gpointer

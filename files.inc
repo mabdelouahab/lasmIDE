@@ -151,7 +151,7 @@
 	@@exit:
 		mov rax,list
 	.endp
-	.proc Free_FoldList, pList:gpointer
+	.proc Free_FoldList uses rbx, pList:gpointer
 		local i:dword
 		.shadow
 		mov rax,pList
@@ -196,19 +196,19 @@
 		.endif
 		xor rax, rax
 	.endp
-	.proc GetDirsStr0 uses rbx rsi rdi ,dID:gint
+	.proc GetDirsStr0 uses rbx rsi rdi r12 ,dID:gint
 		LOCAL pRes:gpointer
 		LOCAL pTemp:gpointer
 	.shadow
 		mov pRes, 0
-		mov edi, dID
+		mov r12d, dID
 	@@:
-		.if edi
-			invoke FindDirByID, edi
+		.if r12d
+			invoke FindDirByID, r12d
 			.if rax
 				mov rbx, rax                
 				mov rsi, [rbx].ODirsSt._Name
-				mov edi, [rbx].ODirsSt.Dir   
+				mov r12d, [rbx].ODirsSt.Dir   
 				.if rsi==0
 					jmp @B
 				.endif
@@ -226,23 +226,23 @@
 		mov rax, pRes
 	.endp
 	
-	.proc GetDirsStr2 uses rbx rsi rdi ,pOFile:gpointer
+	.proc GetDirsStr2 uses rbx rsi rdi r12 ,pOFile:gpointer
 		LOCAL pRes:gpointer
 		LOCAL pTemp:gpointer
 		local pPath:gpointer
 	.shadow
 		mov rax, pOFile
 		.if rax && [rax].OFile.DirID 
-			xor rdi,rdi  
-			mov di,[rax].OFile.DirID
+			xor r12,r12  
+			mov r12w,[rax].OFile.DirID
 	 		mov pRes, 0
 		@@:
-			.if edi
-				invoke FindDirByID, edi
+			.if r12d
+				invoke FindDirByID, r12d
 				.if rax
 					mov rbx, rax                
 					mov rsi, [rbx].ODirsSt._Name
-					mov edi, [rbx].ODirsSt.Dir   
+					mov r12d, [rbx].ODirsSt.Dir   
 					.if rsi==0
 						jmp @B
 					.endif
@@ -268,23 +268,23 @@
 			mov pPath, rv(g_build_filename, Current_Prj_Path, [rax].OFile.FileName, 0)
 		.endif
 	.endp
-	.proc GetDirsStr uses rbx rsi rdi, pOFile:gpointer
+	.proc GetDirsStr uses rbx rsi rdi r12, pOFile:gpointer
 		LOCAL pRes:gpointer
 		LOCAL pTemp:gpointer
 		LOCAL pPath:gpointer
 	.shadow
 		mov rax, pOFile
 		.if [rax].OFile.DirID   
-			xor rdi,rdi
-			mov di, [rax].OFile.DirID       
+			xor r12,r12
+			mov r12w,[rax].OFile.DirID       
 			mov pRes, 0
 		@@:
-			.if edi
-				invoke FindDirByID, edi
+			.if r12d
+				invoke FindDirByID, r12d
 				.if rax
 					mov rbx, rax                
 					mov rsi, [rbx].ODirsSt._Name
-					mov edi, [rbx].ODirsSt.Dir   
+					mov r12d, [rbx].ODirsSt.Dir   
 					.if rsi == 0
 						jmp @B
 					.endif
@@ -312,38 +312,22 @@
 		mov rax, pPath                     
 	.endp
 	
-	.proc GetDirsStrForDirById uses rbx rsi rdi, DId:gint
-		LOCAL pRes:gpointer
-		LOCAL pTemp:gpointer
+	.proc GetDirsStrForDirById uses rbx, DId:gint
+		LOCAL pRel:gpointer
 		LOCAL pPath:gpointer
 	.shadow
-		@@:
-		.if edi
-			invoke FindDirByID, DId
-			.if rax
-				mov rbx, rax                
-				mov rsi, [rbx].ODirsSt._Name
-				mov edi, [rbx].ODirsSt.Dir   
-				.if rsi == 0
-					jmp @B
-				.endif
-				.if pRes == 0
-					mov pRes, rv(g_build_filename, Current_Prj_Path, rsi, 0);rv(g_strdup, rsi)
-				.else
-					mov pTemp, rv(g_build_filename, rsi, pRes, 0)
-					invoke g_free, pRes
-					mov rax, pTemp
-					mov pRes, rax
-				.endif
-				jmp @B
-			.endif
+		mov pRel, rv(GetDirsStr0, DId)
+		.if pRel
+			mov pPath, rv(g_build_filename, Current_Prj_Path, pRel, 0)
+			invoke g_free, pRel
 		.else
-			mov rax,Current_Prj_Path 
+			mov pPath, rv(g_strdup, Current_Prj_Path)
 		.endif
+		mov rax, pPath
 	.endp
 	
 ;إنشاء ملف حسب قائمة أنواع الملفات
-	.proc Files_Create_FT_File,FName	:gpointer,FTypeName		:gpointer,ExtStr	:gpointer
+	.proc Files_Create_FT_File uses r12,FName	:gpointer,FTypeName		:gpointer,ExtStr	:gpointer
         local FFileName	:gpointer
         local __str_	:gpointer
 	.shadow
@@ -531,12 +515,12 @@ ODirsSt STRUCT
 	ODirs						gpointer	0
 ODirsSt ENDS
 @
-	.proc Files_Dir uses r12,lKeyProject	:gpointer ,Dir_Key_	:gpointer,D_Id	:dword
+	.proc Files_Dir uses rbx r12,lKeyProject	:gpointer ,Dir_Key_	:gpointer,D_Id	:dword
 	local lng_ID:gpointer
 	.shadow		
         invoke g_malloc0,sizeof ODirsSt    
         mov rbx,rax  
-		m2m [rbx].ODirsSt._Name					,Dir_Key_
+		mov [rbx].ODirsSt._Name,rv(g_strdup,Dir_Key_)
 		mov [rbx].ODirsSt.Dir					,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"DirID",0)
 		mov [rbx].ODirsSt.ID					,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"ID",0)
 		.if  [rbx].ODirsSt.ID==0
@@ -546,7 +530,7 @@ ODirsSt ENDS
 		mov rax,rbx
 	.endp	 
 
-	.proc Files_Load,lKeyProject	:gpointer ,file_Key_	:gpointer
+	.proc Files_Load uses r12 rbx,lKeyProject	:gpointer ,file_Key_	:gpointer
 	local lng_ID:gpointer
 	.shadow		
         invoke g_malloc0,sizeof OFile    

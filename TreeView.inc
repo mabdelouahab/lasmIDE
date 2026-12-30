@@ -57,7 +57,7 @@
 
 .data
 	PopUp_Menu_For_Directory_iter GtkTreeIter <>
-  	.proc TreeView_Show_PopUp_Menu_For_Directory 	,treeview:gpointer, event:gpointer,  userdata:gpointer
+  	.proc TreeView_Show_PopUp_Menu_For_Directory uses r12 r14 rbx 	,treeview:gpointer, event:gpointer,  userdata:gpointer
 
         local menu:gpointer
         local menuitem:gpointer
@@ -221,7 +221,7 @@
 	
      .endp   
      TreeView_Show_Directory proto  :gpointer ;,:gpointer
-    .proc TreeView_PopUp_Menu_Project_Add_New_Directory	, _menuitem:gpointer,  _userdata:gpointer
+    .proc TreeView_PopUp_Menu_Project_Add_New_Directory uses r12 rbx	, _menuitem:gpointer,  _userdata:gpointer
         local ldir:gpointer
         local lOdir:gpointer
     .shadow
@@ -267,7 +267,7 @@
    	.endp   
  			TreeView_Show_File proto OFile__:gpointer,__DirIter:gpointer 
   	
-    .proc TreeView_PopUp_Menu_Directory_Add_New_Files_Type	, _menuitem:gpointer,  _userdata:gpointer
+    .proc TreeView_PopUp_Menu_Directory_Add_New_Files_Type uses rbx	, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
         local pLabel:gpointer
     .shadow

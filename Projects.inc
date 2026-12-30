@@ -395,7 +395,7 @@ OProject ENDS
 		RET
 	.endp	 
 
-	.proc Projects_Load_Project	,	pprojectFile:gpointer
+	.proc Projects_Load_Project uses r12	,	pprojectFile:gpointer
         local lKeyProject	:gpointer
         local lfiles:gpointer
         local lfile:gpointer
@@ -500,7 +500,7 @@ OProject ENDS
     	
 	.endp  
 	.proto g_strv_builder_new,g_strv_builder_addv,g_strv_builder_add,g_strv_builder_end,g_strv_builder_unref
-	.proc Projects_Insert_Dir0	,	lpDirStr:gpointer,	ParentId:gpointer
+	.proc Projects_Insert_Dir0 uses rbx	,	lpDirStr:gpointer,	ParentId:gpointer
 		local Dbuilder	:gpointer
 		local ODbuilder	:gpointer
 		local NewOdirr:gpointer
@@ -750,7 +750,7 @@ OProject ENDS
 comment &	&
 
 				Helpers_SaveKeyString_RAX 	[rax].ODirsSt.Path 				,lKeyProject ,[rax].ODirsSt._Name,"Path"	,[rax].ODirsSt.Path
-				Helpers_SaveKeyInteger_RAX 	[rax].ODirsSt.Dir 				,lKeyProject ,[rax].ODirsSt._Name,"DirID"		,[rax].ODirsSt.Dir
+				Helpers_SaveKeyInteger_RAX 	[rax].ODirsSt.Dir 				,lKeyProject ,[rax].ODirsSt._Name,"DirID"	,[rax].ODirsSt.Dir
 				Helpers_SaveKeyInteger_RAX 	[rax].ODirsSt.ID 				,lKeyProject ,[rax].ODirsSt._Name,"ID"		,[rax].ODirsSt.ID
 
 				add lDirs,sizeof gpointer    			
@@ -898,7 +898,7 @@ comment &	&
 		    	.endif		
 		.endif
 	.endp	 
-	.proc Projects_Create_New_Template_From_Current_Project	 
+	.proc Projects_Create_New_Template_From_Current_Project uses r12	 
 		local prjname:gpointer
 		local prjpath:gpointer
 		local FilesL:gpointer
