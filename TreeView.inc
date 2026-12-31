@@ -382,6 +382,8 @@
         invoke gtk_tree_view_append_column,pTreeView , pColumn 
         
         invoke gtk_tree_view_set_model,pTreeView,WProjectTreeStore
+        TreeView_DnD_Init proto :gpointer
+        invoke TreeView_DnD_Init,pTreeView
     .endp    
     .proc TreeView_On_row_activated , ltree_view:gpointer,lpath:gpointer,lcolumn:gpointer,luser_data:gpointer
 		local lTreeModel	:gpointer

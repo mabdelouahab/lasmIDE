@@ -168,7 +168,7 @@
 	GDK_DRAG_ENTER          = 22
 	GDK_DRAG_LEAVE          = 23
 	GDK_DRAG_MOTION         = 24
-	GDK_DRAG_STATUS         = 25
+	GDK_EVENT_DRAG_STATUS         = 25
 	GDK_DROP_START          = 26
 	GDK_DROP_FINISHED       = 27
 	GDK_CLIENT_EVENT	= 28

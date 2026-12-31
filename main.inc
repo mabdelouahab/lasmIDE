@@ -96,6 +96,7 @@
 	
 	include Notebook.inc
 	include TreeView.inc
+	include TreeView_DnD.inc
 	include Projects.inc
 	include TemplateProjectDialog.wedg
  	include mainwindow.wedg

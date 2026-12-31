@@ -447,7 +447,7 @@
  
 		;-------------------------------------------------------------
 		mov rax,ofile_		
-		mov FullPName,rv(g_build_filename,Current_Prj_Path,[rax].OFile.FileName,00)		
+		mov FullPName,rv(GetDirsStr,rax)		
 		invoke g_file_new_for_path,FullPName
 		mov file,rax
 		invoke g_file_query_info,file, "standard::content-type",0,    0,    0
