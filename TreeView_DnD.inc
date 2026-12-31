@@ -153,16 +153,27 @@
 		.endif
 		mov lDstDir,rv(GetDirsStrForDirById,TreeView_DnD_DstID)
 		mov lNew,rv(g_build_filename,lDstDir,lName,0)
+		; the project may list folders that are missing on disk: create them
+		invoke g_mkdir_with_parents,lDstDir,1EDh		; 0755
+		mov rax,TreeView_DnD_SrcType
+		.if byte ptr [rax]=="D"
+			invoke g_mkdir_with_parents,lOld,1EDh
+		.endif
 		; rename() silently replaces an existing file, so test first
 		.if rv(g_file_test,lNew,16)		; G_FILE_TEST_EXISTS
 			msgbox "{%s} already exists" , lNew
 		.else
+			invoke g_file_test,lOld,16
+			.if eax==0
+				msgbox "{%s} not found on disk" , lOld
+			.else
 			; no rv() in .elseif: the macro would emit the call inside the branch above
 			invoke g_rename,lOld,lNew
 			.if eax
 				msgbox "cannot move to {%s}" , lNew
 			.else
 				mov lOk,1
+			.endif
 			.endif
 		.endif
 		invoke g_free,lOld

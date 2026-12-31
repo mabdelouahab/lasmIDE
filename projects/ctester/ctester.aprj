@@ -4,8 +4,8 @@ Description=Hello World By C
 MainFile=main.c
 Assemble=gcc  $SRC  -o $EXE -m64
 Run_cmd=./$EXE
-Files=main.c;main.h;main.py;new01.h;newc.c;ww.wedg;inc01.inc;ffdd.asm;ffffff.asm;newC.c;ggtttgbgg.asm;ddfffff.s;cppp.cxx;tttt.asm;
-Dirs=Folder01;NewCFolde;gggg;pppp;ssss;Nnnn;ppoooo;dd;ss;tt;
+Files=main.c;main.h;main.py;new01.h;newc.c;ww.wedg;inc01.inc;ffdd.asm;ffffff.asm;newC.c;ggtttgbgg.asm;ddfffff.s;cppp.cxx;tttt.asm;b64.inc;
+Dirs=Folder01;NewCFolde;gggg;pppp;ssss;Nnnn;ppoooo;dd;ss;tt;c111;include;
 
 [main.c]
 ProgrammingLanguage=c
@@ -39,7 +39,7 @@ LangID=C/C++
 ProgrammingLanguage=c
 StyleScheme=c
 icon=c.svg
-DirID=0
+DirID=4
 LangID=C/C++
 
 [ww.wedg]
@@ -48,7 +48,7 @@ Description=ww
 ProgrammingLanguage=assembly
 StyleScheme=assembly
 icon=inc.svg
-DirID=0
+DirID=11
 LangID=Assembly Include
 
 [inc01.inc]
@@ -123,12 +123,21 @@ icon=asm.svg
 DirID=10
 LangID=Assembly Source
 
+[b64.inc]
+Name=b64
+Description=b64
+ProgrammingLanguage=assembly
+StyleScheme=assembly
+icon=inc.svg
+DirID=12
+LangID=Assembly Include
+
 [Folder01]
 DirID=0
 ID=1
 
 [NewCFolde]
-DirID=0
+DirID=3
 ID=2
 
 [gggg]
@@ -136,11 +145,11 @@ DirID=0
 ID=3
 
 [pppp]
-DirID=0
+DirID=5
 ID=4
 
 [ssss]
-DirID=0
+DirID=3
 ID=5
 
 [Nnnn]
@@ -162,3 +171,11 @@ ID=9
 [tt]
 DirID=9
 ID=10
+
+[c111]
+DirID=1
+ID=11
+
+[include]
+DirID=0
+ID=12

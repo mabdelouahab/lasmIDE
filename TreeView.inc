@@ -97,6 +97,17 @@
 	    mov menuitem , rv(gtk_menu_item_new_with_label,"Add New directory")        
 	    invoke g_signal_connect_data,menuitem    ,str$("activate")    ,addr TreeView_PopUp_Menu_Project_Add_New_Directory ,userdata,0,0 
 	    invoke gtk_menu_shell_append,menu,menuitem	
+	    
+	    mov menuitem , rv(gtk_menu_item_new_with_label,"Add existing folder")        
+	    invoke g_signal_connect_data,menuitem    ,str$("activate")    ,addr TreeView_PopUp_Menu_Project_Add_existing_Directory ,userdata,0,0 
+	    invoke gtk_menu_shell_append,menu,menuitem	
+	    
+	    mov menuitem , rv(gtk_menu_item_new_with_label,"Add existing file")        
+	    invoke g_signal_connect_data,menuitem    ,str$("activate")    ,addr TreeView_PopUp_Menu_Project_Add_existing_File ,userdata,0,0 
+	    invoke gtk_menu_shell_append,menu,menuitem	
+	    
+	    	
+	    
 		.if userdata==0	;	Project node
 			;		
 		.else			;	directory node
@@ -253,6 +264,20 @@
     	.endif
     	mov TreeView_Last_Dir,0
    	.endp 
+   	.proc TreeView_PopUp_Menu_Project_Add_existing_Directory uses r12 rbx	, _menuitem:gpointer,  _userdata:gpointer
+        local ldir:gpointer
+        local lOdir:gpointer
+    .shadow
+    	
+   	.endp 
+
+  	.proc TreeView_PopUp_Menu_Project_Add_existing_File uses r12 rbx	, _menuitem:gpointer,  _userdata:gpointer
+        local ldir:gpointer
+        local lOdir:gpointer
+    .shadow
+    	
+   	.endp 
+
     .proc TreeView_PopUp_Menu_Directory_Rename_Directory	, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
     .shadow

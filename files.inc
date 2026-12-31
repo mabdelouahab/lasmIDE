@@ -326,6 +326,263 @@
 		mov rax, pPath
 	.endp
 	
+	.proc open_file_dialog uses rbx, parent:gpointer
+		LOCAL dialog:gpointer
+		LOCAL chooser:gpointer
+		LOCAL filter:gpointer
+		LOCAL filename:gpointer
+	.shadow
+		mov dialog ,rv(gtk_file_chooser_dialog_new,"اختر ملفاً",  parent, GTK_FILE_CHOOSER_ACTION_OPEN,"إلغاء", GTK_RESPONSE_CANCEL,"فتح"			, GTK_RESPONSE_ACCEPT,0 )
+		mov chooser,rax
+		mov filter ,rv( gtk_file_filter_new)
+		gtk_file_filter_set_name(filter, "ملفات نصية وشفرة");
+		gtk_file_filter_add_pattern(filter, "*.c");
+		gtk_file_filter_add_pattern(filter, "*.txt");
+		gtk_file_chooser_add_filter(chooser, filter);
+		gtk_dialog_run(dialog)
+		.if (eax == GTK_RESPONSE_ACCEPT) 
+		    mov filename ,rv( gtk_file_chooser_get_filename,chooser);
+		    g_print("الملف المختار: %s\n", filename);
+		    g_free(filename);
+    	.endif
+
+    	gtk_widget_destroy(dialog);
+
+	.endp
+	 .proc get_relative_prj_path0 uses rbx rsi rdi r12 r13 r14 r15, _base_path:gpointer, _target_path:gpointer
+		LOCAL canon_base:gpointer
+		LOCAL canon_target:gpointer
+		LOCAL base_parts:gpointer
+		LOCAL target_parts:gpointer
+		LOCAL gstr:gpointer
+	.shadow
+g_printf("get_relative_prj_path  _base_path:%s, _target_path:%s\n", _base_path, _target_path)
+		mov canon_base, rv(g_canonicalize_filename, _base_path, 0)
+		mov canon_target, rv(g_canonicalize_filename, _target_path, 0)
+		mov base_parts, rv(g_strsplit, canon_base, "/", -1)
+		mov r12, rax                        ; r12 = base_parts (GStrv)
+
+		mov target_parts, rv(g_strsplit, canon_target, "/", -1)
+		mov r13, rax                        ; r13 = target_parts (GStrv)
+		xor r14d, r14d                      ; r14 = الفهرس المشترك (i = 0)
+		.while (1)
+		    mov rsi, [r12 + r14*8]          ; base_parts[i]
+		    mov rdi, [r13 + r14*8]          ; target_parts[i]
+		    .break .if (rsi == 0 || rdi == 0)
+		    g_strcmp0(rdi, rsi)
+		    .break .if (eax != 0)           ; توقف عند أول مجلد مختلف
+		    inc r14
+		.endw
+		mov gstr, rv(g_string_new, "")
+		mov r15, rax                        ; r15 = GString*
+		mov rbx, r14                        ; j = i
+		.while (qword ptr [r12 + rbx*8] != 0)
+		    g_string_append(r15, "/..")
+		    inc rbx
+		.endw
+		mov rbx, r14                        ; k = i
+		.while (qword ptr [r13 + rbx*8] != 0)
+		    g_string_append_c(r15, '/')
+		    mov rsi, [r13 + rbx*8]
+		    g_string_append(r15, rsi)
+		    inc rbx
+		.endw
+		mov rax, [r15]                      ; GString.str
+		.if (byte ptr [rax] == 0)
+		    g_string_append_c(r15, '/')
+		.endif
+		g_strfreev(r12)
+		g_strfreev(r13)
+		g_free(canon_base)
+		g_free(canon_target)
+		mov rax, rv(g_string_free, r15, 0)
+	.endp
+.proc get_relative_prj_path uses rbx rsi rdi r12 r13 r14 r15, _base_path:gpointer, _target_path:gpointer
+    LOCAL canon_base:gpointer
+    LOCAL canon_target:gpointer
+    LOCAL base_parts:gpointer
+    LOCAL target_parts:gpointer
+    LOCAL gstr:gpointer
+
+    .shadow
+
+    ; التحقق من المدخلات
+    .if (_base_path == 0 || _target_path == 0)
+        xor eax, eax
+        ret
+    .endif
+
+    ; تحويل المسارات إلى صيغة canonical
+    mov canon_base, rv(g_canonicalize_filename, _base_path, 0)
+    mov canon_target, rv(g_canonicalize_filename, _target_path, 0)
+
+    .if (canon_base == 0 || canon_target == 0)
+        .if (canon_base != 0)
+            g_free(canon_base)
+        .endif
+        .if (canon_target != 0)
+            g_free(canon_target)
+        .endif
+        xor eax, eax
+        ret
+    .endif
+
+    ; تقسيم المسارات إلى مكونات
+    mov base_parts, rv(g_strsplit, canon_base, "/", -1)
+    mov r12, rax
+
+    mov target_parts, rv(g_strsplit, canon_target, "/", -1)
+    mov r13, rax
+    xor r14d, r14d
+
+    .while (1)
+        mov rsi, [r12 + r14*8]
+        mov rdi, [r13 + r14*8]
+
+        .break .if (rsi == 0 || rdi == 0)
+
+        g_strcmp0(rdi, rsi)
+        .break .if (eax != 0)
+
+        inc r14
+    .endw
+
+    ; إنشاء المسار النسبي
+    mov gstr, rv(g_string_new, "")
+    mov r15, rax
+
+    ; إضافة .. لكل مكون متبقٍ في المسار الأساسي
+    mov rbx, r14
+
+    .while (qword ptr [r12 + rbx*8] != 0)
+
+        .if (qword ptr [r15] != 0)
+            g_string_append_c(r15, '/')
+        .endif
+
+        g_string_append(r15, "..")
+        inc rbx
+    .endw
+
+    ; إضافة مكونات المسار الهدف
+    mov rbx, r14
+
+    .while (qword ptr [r13 + rbx*8] != 0)
+
+        .if (qword ptr [r15] != 0)
+            g_string_append_c(r15, '/')
+        .endif
+
+        mov rsi, [r13 + rbx*8]
+        g_string_append(r15, rsi)
+
+        inc rbx
+    .endw
+
+    ; المساران متطابقان
+    mov rax, [r15]
+
+    .if (byte ptr [rax] == 0)
+        g_string_append_c(r15, '.')
+    .endif
+
+    ; تحرير الذاكرة المؤقتة
+    g_strfreev(r12)
+    g_strfreev(r13)
+
+    g_free(canon_base)
+    g_free(canon_target)
+
+    ; إرجاع GString.str مع الاحتفاظ بالسلسلة النصية
+    mov rax, rv(g_string_free, r15, 0)
+
+.endp
+	GTK_FILE_CHOOSER_ACTION_OPEN          equ 0
+	GTK_FILE_CHOOSER_ACTION_SAVE          equ 1
+	GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER equ 2
+	GTK_FILE_CHOOSER_ACTION_CREATE_FOLDER equ 3
+
+	GSList struct
+		data gpointer ?
+		next gpointer ?
+	GSList ends
+	.proto g_slist_free
+	.proc open_chooser_dialog uses rbx rsi, parent:gpointer, action:dword, select_multiple:gboolean
+		LOCAL dialog:gpointer
+		LOCAL chooser:gpointer
+		LOCAL filter:gpointer
+		LOCAL file_list:gpointer
+	.shadow
+		mov dialog, rv(gtk_file_chooser_dialog_new, "اختر العناصر", parent, action, "إلغاء", GTK_RESPONSE_CANCEL, "فتح", GTK_RESPONSE_ACCEPT, 0)
+		mov chooser, rax
+		gtk_file_chooser_set_select_multiple(chooser, select_multiple)
+		.if (action == GTK_FILE_CHOOSER_ACTION_OPEN)
+		    mov filter, rv(gtk_file_filter_new)
+		    gtk_file_filter_set_name(filter, "*")
+		    gtk_file_filter_add_pattern(filter, "*.*")
+		    gtk_file_chooser_add_filter(chooser, filter)
+		.endif
+g_print("open_chooser_dialog ---------------------------------\n", r12)
+		gtk_dialog_run(dialog)
+		.if (eax == GTK_RESPONSE_ACCEPT)
+		    mov file_list, rv(gtk_file_chooser_get_filenames, chooser)
+		    mov rbx, rax
+		    .while (rbx != 0)
+		        mov r12, (GSList ptr [rbx]).data	
+		        mov rdi,Current_Prj_Path
+		        mov rsi,r12
+		        call get_relative_prj_path	        
+		        mov r13,rax; rv(, , r12)
+		        g_print("المسار المختار: %s\n", r12)
+				g_print("المسار النسبي: %s\n", r13)
+				g_free(r13)    
+		        g_free(r12)
+		        mov rbx, (GSList ptr [rbx]).next
+		    .endw
+		    .if (file_list != 0)
+		        invoke g_slist_free,file_list
+		    .endif
+		.endif
+
+		gtk_widget_destroy(dialog)
+	.endp
+		
+	comment &
+	#include <gtk/gtk.h>
+
+static void (GtkWindow *parent) {
+    GtkWidget *dialog;
+    GtkFileChooser *chooser;
+    GtkFileFilter *filter;
+
+    dialog = gtk_file_chooser_dialog_new(
+        "اختر ملفاً",
+        parent,
+        GTK_FILE_CHOOSER_ACTION_OPEN,
+        "إلغاء", GTK_RESPONSE_CANCEL,
+        "فتح", GTK_RESPONSE_ACCEPT,
+        NULL
+    );
+
+    chooser = GTK_FILE_CHOOSER(dialog);
+
+    /* إضافة فلتر للأنواع المدعومة */
+    filter = gtk_file_filter_new();
+    gtk_file_filter_set_name(filter, "ملفات نصية وشفرة");
+    gtk_file_filter_add_pattern(filter, "*.c");
+    gtk_file_filter_add_pattern(filter, "*.txt");
+    gtk_file_chooser_add_filter(chooser, filter);
+
+    if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
+        char *filename = gtk_file_chooser_get_filename(chooser);
+        g_print("الملف المختار: %s\n", filename);
+        g_free(filename);
+    }
+
+    gtk_widget_destroy(dialog);
+}
+
+	&
 ;إنشاء ملف حسب قائمة أنواع الملفات
 	.proc Files_Create_FT_File uses r12,FName	:gpointer,FTypeName		:gpointer,ExtStr	:gpointer
         local FFileName	:gpointer
