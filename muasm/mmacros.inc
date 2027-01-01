@@ -611,7 +611,7 @@ endm
 	.return macro r
 		local n
 		IFNB<r>
-			n equ type( m1)
+			n equ type( r)
 			IF 		n eq 1
 				MOV AL,r
 			ELSEIF 	n eq 2

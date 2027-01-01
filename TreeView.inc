@@ -291,7 +291,7 @@
     	mov TreeView_Last_Dir,0
    	.endp   
  			TreeView_Show_File proto OFile__:gpointer,__DirIter:gpointer 
-  	
+  	GetMaxGroupIdNum PROTO pIdsList:qword, PrefixChar:byte
     .proc TreeView_PopUp_Menu_Directory_Add_New_Files_Type uses rbx	, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
         local pLabel:gpointer
@@ -309,8 +309,9 @@
 				xor rcx,rcx
 			.endif
 			
-			mov rax,of
-			mov  [rax].OFile.DirID ,cx
+			mov rbx,of
+			mov  [rbx].OFile.DirID ,cx
+			mov  [rbx].OFile.IDKey,rv(GetMaxGroupIdNum, Current_Prj_DirsIds, 'F')		
 			invoke Files_Save_Content,of
 			invoke Projects_Insert_File,of   
 			invoke Projects_Save_Current_Project

@@ -5,44 +5,46 @@ MainFile=main.c
 Assemble=gcc  $SRC  -o $EXE -m64
 Run_cmd=./$EXE
 Files=main.c;main.h;main.py;new01.h;newc.c;ww.wedg;inc01.inc;ffdd.asm;ffffff.asm;newC.c;ggtttgbgg.asm;ddfffff.s;cppp.cxx;tttt.asm;b64.inc;
+FilesIds=F1;F2;F3;F4;F5;F6;F7;F8;F9;F10;F11;F12;F13;F14;F15;
 Dirs=Folder01;NewCFolde;gggg;pppp;ssss;Nnnn;ppoooo;dd;ss;tt;c111;include;
+DirsIds=D1;D2;D3;D4;D5;D6;D7;D8;D9;D10;D11;D12;
 
-[main.c]
+[F1]
 ProgrammingLanguage=c
 StyleScheme=c
 icon=c.svg
 DirID=0
 LangID=C/C++
 
-[main.h]
+[F2]
 ProgrammingLanguage=c
 StyleScheme=c
 icon=c.svg
 DirID=0
 LangID=C/C++
 
-[main.py]
+[F3]
 ProgrammingLanguage=python
 StyleScheme=classic-dark
 icon=Default
 DirID=0
 LangID=Python
 
-[new01.h]
+[F4]
 ProgrammingLanguage=c
 StyleScheme=c
 icon=c.svg
 DirID=1
 LangID=C/C++
 
-[newc.c]
+[F5]
 ProgrammingLanguage=c
 StyleScheme=c
 icon=c.svg
 DirID=4
 LangID=C/C++
 
-[ww.wedg]
+[F6]
 Name=ww
 Description=ww
 ProgrammingLanguage=assembly
@@ -51,7 +53,7 @@ icon=inc.svg
 DirID=11
 LangID=Assembly Include
 
-[inc01.inc]
+[F7]
 Name=inc01
 Description=inc01
 ProgrammingLanguage=assembly
@@ -60,7 +62,7 @@ icon=inc.svg
 DirID=0
 LangID=Assembly Include
 
-[ffdd.asm]
+[F8]
 Name=ffdd
 Description=ffdd
 ProgrammingLanguage=assembly
@@ -69,7 +71,7 @@ icon=asm.svg
 DirID=1
 LangID=Assembly Source
 
-[ffffff.asm]
+[F9]
 Name=ffffff
 Description=ffffff
 ProgrammingLanguage=assembly
@@ -78,7 +80,7 @@ icon=asm.svg
 DirID=1
 LangID=Assembly Source
 
-[newC.c]
+[F10]
 Name=newC
 Description=newC
 ProgrammingLanguage=c
@@ -87,7 +89,7 @@ icon=c.svg
 DirID=1
 LangID=C/C++
 
-[ggtttgbgg.asm]
+[F11]
 Name=ggtttgbgg
 Description=ggtttgbgg
 ProgrammingLanguage=assembly
@@ -96,7 +98,7 @@ icon=asm.svg
 DirID=5
 LangID=Assembly Source
 
-[ddfffff.s]
+[F12]
 Name=ddfffff
 Description=ddfffff
 ProgrammingLanguage=assembly
@@ -105,7 +107,7 @@ icon=asm.svg
 DirID=6
 LangID=Assembly Source
 
-[cppp.cxx]
+[F13]
 Name=cppp
 Description=cppp
 ProgrammingLanguage=c
@@ -114,7 +116,7 @@ icon=c.svg
 DirID=6
 LangID=C/C++
 
-[tttt.asm]
+[F14]
 Name=tttt
 Description=tttt
 ProgrammingLanguage=assembly
@@ -123,7 +125,7 @@ icon=asm.svg
 DirID=10
 LangID=Assembly Source
 
-[b64.inc]
+[F15]
 Name=b64
 Description=b64
 ProgrammingLanguage=assembly
@@ -132,50 +134,50 @@ icon=inc.svg
 DirID=12
 LangID=Assembly Include
 
-[Folder01]
+[D1]
 DirID=0
 ID=1
 
-[NewCFolde]
+[D2]
 DirID=3
 ID=2
 
-[gggg]
+[D3]
 DirID=0
 ID=3
 
-[pppp]
+[D4]
 DirID=5
 ID=4
 
-[ssss]
+[D5]
 DirID=3
 ID=5
 
-[Nnnn]
+[D6]
 DirID=0
 ID=6
 
-[ppoooo]
+[D7]
 DirID=0
 ID=7
 
-[dd]
+[D8]
 DirID=7
 ID=8
 
-[ss]
+[D9]
 DirID=8
 ID=9
 
-[tt]
+[D10]
 DirID=9
 ID=10
 
-[c111]
+[D11]
 DirID=1
 ID=11
 
-[include]
+[D12]
 DirID=0
 ID=12

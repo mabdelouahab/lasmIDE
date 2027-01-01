@@ -139,7 +139,7 @@ include folding.inc
 		.endif
 		xor eax,eax
 	.endp
-	.proc Notebook_Get_N ,	NotebookPage:gpointer
+	.proc Notebook_Get_N uses rbx r12,	NotebookPage:gpointer
  		local nbkIndex:gpointer
 
 	.shadow

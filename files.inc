@@ -24,6 +24,7 @@
 		tab_mode			BYTE		1
 		skip_regex 			gpointer	0; GRegex*
 		cont_regex			gpointer	0; GRegex*
+		IDKey				gpointer	0
 	OFile		ENDS
 
 	ODirsSt STRUCT	
@@ -36,6 +37,7 @@
 		OFiles						gpointer	0
 		ODirs						gpointer	0
 		_iter 						GtkTreeIter <>
+		IDKey				gpointer	0		
 	ODirsSt ENDS
 
 
@@ -226,48 +228,7 @@
 		mov rax, pRes
 	.endp
 	
-	.proc GetDirsStr2 uses rbx rsi rdi r12 ,pOFile:gpointer
-		LOCAL pRes:gpointer
-		LOCAL pTemp:gpointer
-		local pPath:gpointer
-	.shadow
-		mov rax, pOFile
-		.if rax && [rax].OFile.DirID 
-			xor r12,r12  
-			mov r12w,[rax].OFile.DirID
-	 		mov pRes, 0
-		@@:
-			.if r12d
-				invoke FindDirByID, r12d
-				.if rax
-					mov rbx, rax                
-					mov rsi, [rbx].ODirsSt._Name
-					mov r12d, [rbx].ODirsSt.Dir   
-					.if rsi==0
-						jmp @B
-					.endif
-					.if pRes == 0
-						mov pRes, rv(g_strdup, rsi)
-					.else
-						mov pTemp, rv(g_build_filename, rsi, pRes, 0)
-						invoke g_free, pRes
-						mov rax, pTemp
-						mov pRes, rax
-					.endif
-					jmp @B
-				.endif
-			.endif
-			mov rax, pOFile
-			.if pRes != 0
-				mov pPath, rv(g_build_filename, Current_Prj_Path, pRes, [rax].OFile.FileName, 0)
-				invoke g_free, pRes
-			.else
-				mov pPath, rv(g_build_filename, Current_Prj_Path, [rax].OFile.FileName, 0)
-			.endif
-		.else
-			mov pPath, rv(g_build_filename, Current_Prj_Path, [rax].OFile.FileName, 0)
-		.endif
-	.endp
+	
 	.proc GetDirsStr uses rbx rsi rdi r12, pOFile:gpointer
 		LOCAL pRes:gpointer
 		LOCAL pTemp:gpointer
@@ -349,14 +310,77 @@
     	gtk_widget_destroy(dialog);
 
 	.endp
-	 .proc get_relative_prj_path0 uses rbx rsi rdi r12 r13 r14 r15, _base_path:gpointer, _target_path:gpointer
+
+
+	.proc RenameKeyFileGroup  uses rbx r12 r13 r14 r15 ,pKeyFile:ptr, pOldGroup:ptr, pNewGroup:ptr, pError:ptr
+		local nKeys:qword
+		local pKeys:ptr
+		local pVal:ptr
+		local pComment:ptr
+	.shadow
+
+		.if pOldGroup  && pOldGroup && pNewGroup
+			invoke g_key_file_has_group, pKeyFile, pOldGroup
+			.if rax
+				mov r12, pKeyFile
+				mov r13, pOldGroup
+				mov r14, pNewGroup
+				mov r15, pError
+				mov nKeys, 0
+				invoke g_key_file_get_keys, r12, r13, addr nKeys, r15
+				.if rax
+					mov pKeys, rax
+					xor rbx, rbx
+				@@:
+					.if rbx < nKeys
+						mov rax, pKeys
+						mov r8, [rax + rbx*8]       
+						invoke g_key_file_get_value, r12, r13, r8, 0
+						.if rax
+							mov pVal, rax
+							mov rax, pKeys
+							mov r8, [rax + rbx*8]
+							invoke g_key_file_set_value, r12, r14, r8, pVal
+							invoke g_free, pVal
+						.endif
+						mov rax, pKeys
+						mov r8, [rax + rbx*8]
+						invoke g_key_file_get_comment, r12, r13, r8, 0
+						.if rax
+							mov pComment, rax
+							mov rax, pKeys
+							mov r8, [rax + rbx*8]
+							invoke g_key_file_set_comment, r12, r14, r8, pComment, 0
+							invoke g_free, pComment
+						.endif
+						inc rbx
+						jmp @B
+					.endif
+					invoke g_key_file_get_comment, r12, r13, 0, 0
+					.if rax
+						mov pComment, rax
+						invoke g_key_file_set_comment, r12, r14, 0, pComment, 0
+						invoke g_free, pComment
+					.endif
+					invoke g_strfreev, pKeys
+					invoke g_key_file_remove_group, r12, r13, r15
+					ret
+				.endif							
+			.endif
+		.endif
+		xor eax, eax
+	.endp
+
+
+	
+	 .proc get_relative_prj_path00 uses rbx rsi rdi r12 r13 r14 r15, _base_path:gpointer, _target_path:gpointer
 		LOCAL canon_base:gpointer
 		LOCAL canon_target:gpointer
 		LOCAL base_parts:gpointer
 		LOCAL target_parts:gpointer
 		LOCAL gstr:gpointer
 	.shadow
-g_printf("get_relative_prj_path  _base_path:%s, _target_path:%s\n", _base_path, _target_path)
+ 
 		mov canon_base, rv(g_canonicalize_filename, _base_path, 0)
 		mov canon_target, rv(g_canonicalize_filename, _target_path, 0)
 		mov base_parts, rv(g_strsplit, canon_base, "/", -1)
@@ -397,106 +421,71 @@ g_printf("get_relative_prj_path  _base_path:%s, _target_path:%s\n", _base_path, 
 		g_free(canon_target)
 		mov rax, rv(g_string_free, r15, 0)
 	.endp
-.proc get_relative_prj_path uses rbx rsi rdi r12 r13 r14 r15, _base_path:gpointer, _target_path:gpointer
-    LOCAL canon_base:gpointer
-    LOCAL canon_target:gpointer
-    LOCAL base_parts:gpointer
-    LOCAL target_parts:gpointer
-    LOCAL gstr:gpointer
-
-    .shadow
-
-    ; التحقق من المدخلات
-    .if (_base_path == 0 || _target_path == 0)
-        xor eax, eax
-        ret
-    .endif
-
-    ; تحويل المسارات إلى صيغة canonical
-    mov canon_base, rv(g_canonicalize_filename, _base_path, 0)
-    mov canon_target, rv(g_canonicalize_filename, _target_path, 0)
-
-    .if (canon_base == 0 || canon_target == 0)
-        .if (canon_base != 0)
-            g_free(canon_base)
-        .endif
-        .if (canon_target != 0)
-            g_free(canon_target)
-        .endif
-        xor eax, eax
-        ret
-    .endif
-
-    ; تقسيم المسارات إلى مكونات
-    mov base_parts, rv(g_strsplit, canon_base, "/", -1)
-    mov r12, rax
-
-    mov target_parts, rv(g_strsplit, canon_target, "/", -1)
-    mov r13, rax
-    xor r14d, r14d
-
-    .while (1)
-        mov rsi, [r12 + r14*8]
-        mov rdi, [r13 + r14*8]
-
-        .break .if (rsi == 0 || rdi == 0)
-
-        g_strcmp0(rdi, rsi)
-        .break .if (eax != 0)
-
-        inc r14
-    .endw
-
-    ; إنشاء المسار النسبي
-    mov gstr, rv(g_string_new, "")
-    mov r15, rax
-
-    ; إضافة .. لكل مكون متبقٍ في المسار الأساسي
-    mov rbx, r14
-
-    .while (qword ptr [r12 + rbx*8] != 0)
-
-        .if (qword ptr [r15] != 0)
-            g_string_append_c(r15, '/')
-        .endif
-
-        g_string_append(r15, "..")
-        inc rbx
-    .endw
-
-    ; إضافة مكونات المسار الهدف
-    mov rbx, r14
-
-    .while (qword ptr [r13 + rbx*8] != 0)
-
-        .if (qword ptr [r15] != 0)
-            g_string_append_c(r15, '/')
-        .endif
-
-        mov rsi, [r13 + rbx*8]
-        g_string_append(r15, rsi)
-
-        inc rbx
-    .endw
-
-    ; المساران متطابقان
-    mov rax, [r15]
-
-    .if (byte ptr [rax] == 0)
-        g_string_append_c(r15, '.')
-    .endif
-
-    ; تحرير الذاكرة المؤقتة
-    g_strfreev(r12)
-    g_strfreev(r13)
-
-    g_free(canon_base)
-    g_free(canon_target)
-
-    ; إرجاع GString.str مع الاحتفاظ بالسلسلة النصية
-    mov rax, rv(g_string_free, r15, 0)
-
-.endp
+	.proc get_relative_prj_path uses rbx rsi rdi r12 r13 r14 r15, _base_path:gpointer, _target_path:gpointer
+		LOCAL canon_base:gpointer
+		LOCAL canon_target:gpointer
+		LOCAL base_parts:gpointer
+		LOCAL target_parts:gpointer
+		LOCAL gstr:gpointer
+		.shadow
+		.if (_base_path == 0 || _target_path == 0)
+		    xor eax, eax
+		    ret
+		.endif
+		mov canon_base, rv(g_canonicalize_filename, _base_path, 0)
+		mov canon_target, rv(g_canonicalize_filename, _target_path, 0)
+		.if (canon_base == 0 || canon_target == 0)
+		    .if (canon_base != 0)
+		        g_free(canon_base)
+		    .endif
+		    .if (canon_target != 0)
+		        g_free(canon_target)
+		    .endif
+		    xor eax, eax
+		    ret
+		.endif
+		mov base_parts, rv(g_strsplit, canon_base, "/", -1)
+		mov r12, rax
+		mov target_parts, rv(g_strsplit, canon_target, "/", -1)
+		mov r13, rax
+		xor r14d, r14d
+		.while (1)
+		    mov rsi, [r12 + r14*8]
+		    mov rdi, [r13 + r14*8]
+		    .break .if (rsi == 0 || rdi == 0)
+		    g_strcmp0(rdi, rsi)
+		    .break .if (eax != 0)
+		    inc r14
+		.endw
+		mov gstr, rv(g_string_new, "")
+		mov r15, rax
+		mov rbx, r14
+		.while (qword ptr [r12 + rbx*8] != 0)
+		    .if (qword ptr [r15] != 0)
+		        g_string_append_c(r15, '/')
+		    .endif
+		    g_string_append(r15, "..")
+		    inc rbx
+		.endw
+		mov rbx, r14
+		.while (qword ptr [r13 + rbx*8] != 0)
+		    .if (qword ptr [r15] != 0)
+		        g_string_append_c(r15, '/')
+		    .endif
+		    mov rsi, [r13 + rbx*8]
+		    g_string_append(r15, rsi)
+		    inc rbx
+		.endw
+		mov rax, [r15]
+		.if (byte ptr [rax] == 0)
+		    g_string_append_c(r15, '.')
+		.endif
+		g_strfreev(r12)
+		g_strfreev(r13)
+		g_free(canon_base)
+		g_free(canon_target)
+		mov rax, rv(g_string_free, r15, 0)
+	.endp
 	GTK_FILE_CHOOSER_ACTION_OPEN          equ 0
 	GTK_FILE_CHOOSER_ACTION_SAVE          equ 1
 	GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER equ 2
@@ -522,7 +511,6 @@ g_printf("get_relative_prj_path  _base_path:%s, _target_path:%s\n", _base_path, 
 		    gtk_file_filter_add_pattern(filter, "*.*")
 		    gtk_file_chooser_add_filter(chooser, filter)
 		.endif
-g_print("open_chooser_dialog ---------------------------------\n", r12)
 		gtk_dialog_run(dialog)
 		.if (eax == GTK_RESPONSE_ACCEPT)
 		    mov file_list, rv(gtk_file_chooser_get_filenames, chooser)
@@ -772,14 +760,15 @@ ODirsSt STRUCT
 	ODirs						gpointer	0
 ODirsSt ENDS
 @
-	.proc Files_Dir uses rbx r12,lKeyProject	:gpointer ,Dir_Key_	:gpointer,D_Id	:dword
+	.proc Files_Dir uses rbx r12,lKeyProject	:gpointer ,Dir_Key_	:gpointer,D_Id	:dword,FolderName	:gpointer
 	local lng_ID:gpointer
 	.shadow		
         invoke g_malloc0,sizeof ODirsSt    
         mov rbx,rax  
-		mov [rbx].ODirsSt._Name,rv(g_strdup,Dir_Key_)
-		mov [rbx].ODirsSt.Dir					,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"DirID",0)
-		mov [rbx].ODirsSt.ID					,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"ID",0)
+		mov [rbx].ODirsSt._Name		,rv(g_strdup,FolderName)
+		mov [rbx].ODirsSt.Dir		,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"DirID",0)
+		mov [rbx].ODirsSt.ID		,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"ID",0)
+		m2m [rbx].ODirsSt.IDKey		,Dir_Key_
 		.if  [rbx].ODirsSt.ID==0
 			m2m  [rbx].ODirsSt.ID,D_Id
 		.endif
@@ -787,7 +776,7 @@ ODirsSt ENDS
 		mov rax,rbx
 	.endp	 
 
-	.proc Files_Load uses r12 rbx,lKeyProject	:gpointer ,file_Key_	:gpointer
+	.proc Files_Load uses r12 rbx,lKeyProject	:gpointer ,file_Key_	:gpointer,FileName	:gpointer
 	local lng_ID:gpointer
 	.shadow		
         invoke g_malloc0,sizeof OFile    
@@ -799,7 +788,8 @@ ODirsSt ENDS
 		mov [rbx].OFile.icon				,rv(g_key_file_get_string,	lKeyProject,file_Key_,"icon",0)
 		mov [rbx].OFile.DirID				,rvI2(g_key_file_get_integer,	lKeyProject,file_Key_,"DirID",0)
 		mov [rbx].OFile.LangID				,rv(g_key_file_get_string,	lKeyProject,file_Key_,"LangID",0)
-		m2m [rbx].OFile.FileName			,file_Key_
+		m2m [rbx].OFile.FileName			,FileName
+		m2m [rbx].OFile.IDKey				,file_Key_
 		mov [rbx].OFile.viewer				,0	 
 		mov [rbx].OFile.buffer				,0
 		mov [rbx].OFile.Modified			,0
@@ -809,7 +799,7 @@ ODirsSt ENDS
 		mov [rbx].OFile.Sel_Start_Off		,-1							
 		mov [rbx].OFile.Sel_End_Off			,-1		
 		.if [rbx].OFile.LangID==0 ; المشروع قديم و يحتاج ترقية 
-			GetFileTypeByFilename(file_Key_); البحث عن  نوع الملف بواسطة إسم الملف
+			GetFileTypeByFilename([rbx].OFile.FileName); البحث عن  نوع الملف بواسطة إسم الملف
 			.if rax	;ترقية المشاريع القديمة إلى الهيكلة الجديدة
 				mov r12,rax
 				m2m [rbx].OFile.ProgrammingLanguage	,[r12].FILE_TYPESt.ProgrammingLanguage 
@@ -839,18 +829,18 @@ ODirsSt ENDS
 		.endif 
 		mov rax,rbx
 	.endp	 
-	.proc Files_Save,lKeyProject	:gpointer ,OFile_	:gpointer
+	.proc Files_Save2,lKeyProject	:gpointer ,OFile_	:gpointer
 	.shadow
 
 		mov rax,OFile_
 
-		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"Name"				,[rax].OFile._Name
-		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"Description"		,[rax].OFile.Description
-		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"ProgrammingLanguage",[rax].OFile.ProgrammingLanguage
-		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"StyleScheme"		,[rax].OFile.StyleScheme
-		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"icon"				,[rax].OFile.icon
-		Helpers_invoke_Save_rax g_key_file_set_integer,lKeyProject,[rax].OFile.FileName,"DirID"				,[rax].OFile.DirID
-		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.FileName,"Content"			,[rax].OFile.Content
+		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.IDKey,"Name"				,[rax].OFile._Name
+		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.IDKey,"Description"		,[rax].OFile.Description
+		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.IDKey,"ProgrammingLanguage",[rax].OFile.ProgrammingLanguage
+		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.IDKey,"StyleScheme"		,[rax].OFile.StyleScheme
+		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.IDKey,"icon"				,[rax].OFile.icon
+		Helpers_invoke_Save_rax g_key_file_set_integer,lKeyProject,[rax].OFile.IDKey,"DirID"				,[rax].OFile.DirID
+		Helpers_invoke_Save_rax g_key_file_set_string,lKeyProject,[rax].OFile.IDKey,"Content"			,[rax].OFile.Content
 		
 		ret
 	.endp	 
