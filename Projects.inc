@@ -434,7 +434,7 @@ OProject ENDS
 			.endw
 	    .endif
 	    inc maxId
-	    invoke g_strdup_printf, "%s%d",PrefixChar, maxId
+	    invoke g_strdup_printf, "%c%d",PrefixChar, maxId
 	.endp
 
 	.proc Projects_Up_Current_Prj_Ids uses rbx r12	 ,lKeyProject	:gpointer
@@ -444,6 +444,7 @@ OProject ENDS
        	local lDirs:gpointer
        	local _err:gpointer
 	.shadow
+		mov _err,0
 		.if Current_Prj_NFiles
 			mov eax, Current_Prj_NFiles
 			inc eax
@@ -560,7 +561,7 @@ OProject ENDS
 			mov Current_Prj_Files				,rv(g_key_file_get_string_list,	lKeyProject,"Project","Files",addr Current_Prj_NFiles,0)
 			mov Current_Prj_Dirs				,rv(g_key_file_get_string_list	,lKeyProject,"Project","Dirs",addr Current_Prj_NDirs,0)
 			
-			.if Current_Prj_NFiles && Current_Prj_FilesIds==0	; الترقية من المشروع القديم
+			.if (Current_Prj_NFiles && Current_Prj_FilesIds==0) || (Current_Prj_NDirs && Current_Prj_DirsIds==0)	; الترقية من المشروع القديم
 				Projects_Up_Current_Prj_Ids(lKeyProject)
 			.endif
 	
@@ -705,7 +706,7 @@ OProject ENDS
 		g_free(ParentPath)
 		
 		mov Dbuilder, rv(g_strv_builder_new)
-		.if Current_Prj_NDirs
+		.if Current_Prj_DirsIds
 		    g_strv_builder_addv(Dbuilder, Current_Prj_DirsIds)
 		    g_strfreev(Current_Prj_DirsIds)
 		.endif
@@ -750,7 +751,7 @@ OProject ENDS
 			.if gpointer ptr [rcx]
 				m2m gpointer ptr [rdx]	,gpointer ptr [rcx]	
 				m2m gpointer ptr [r9]	,gpointer ptr [r8]	
-				m2m gpointer ptr [r10]	,gpointer ptr [r11]	
+				m2m gpointer ptr [r11],gpointer ptr [r10]	
 				add rcx	,sizeof gpointer 
 				add rdx	,sizeof gpointer   			 			
 				add r8	,sizeof gpointer 
@@ -764,7 +765,7 @@ OProject ENDS
 		m2m gpointer ptr [rdx],lOFile
 		mov rcx,lOFile
 		m2m gpointer ptr [r9],[rcx].OFile.FileName
-		m2m gpointer ptr [r10],[rcx].OFile.IDKey
+		m2m gpointer ptr [r11],[rcx].OFile.IDKey
 		
 		add rdx	,sizeof gpointer   			 			
 		mov gpointer ptr [rdx],0
@@ -944,7 +945,6 @@ OProject ENDS
 	 				g_free([rbx].OFile.StyleScheme)
 	 				g_free([rbx].OFile.icon)
 	 				g_free([rbx].OFile.LangID)
-	 				g_free([rbx].OFile.FileName)
 	 				g_free(rbx)					
 					add lfiles,sizeof gpointer    			
 					jmp @B
@@ -958,6 +958,7 @@ OProject ENDS
 				mov rbx,gpointer ptr [rax]
 				.if rbx			
 					g_free([rbx].ODirsSt._Name)
+					g_free([rbx].ODirsSt.IDKey)
 	 				g_free([rbx].ODirsSt.Path)
 	 				g_free(rbx)
 					add lfiles,sizeof gpointer    			

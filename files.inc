@@ -461,7 +461,7 @@
 		mov r15, rax
 		mov rbx, r14
 		.while (qword ptr [r12 + rbx*8] != 0)
-		    .if (qword ptr [r15] != 0)
+		    .if (qword ptr [r15+8] != 0)
 		        g_string_append_c(r15, '/')
 		    .endif
 		    g_string_append(r15, "..")
@@ -469,7 +469,7 @@
 		.endw
 		mov rbx, r14
 		.while (qword ptr [r13 + rbx*8] != 0)
-		    .if (qword ptr [r15] != 0)
+		    .if (qword ptr [r15+8] != 0)
 		        g_string_append_c(r15, '/')
 		    .endif
 		    mov rsi, [r13 + rbx*8]
@@ -496,7 +496,7 @@
 		next gpointer ?
 	GSList ends
 	.proto g_slist_free
-	.proc open_chooser_dialog uses rbx rsi, parent:gpointer, action:dword, select_multiple:gboolean
+	.proc open_chooser_dialog uses rbx rsi r12 r13, parent:gpointer, action:dword, select_multiple:gboolean
 		LOCAL dialog:gpointer
 		LOCAL chooser:gpointer
 		LOCAL filter:gpointer
@@ -768,7 +768,7 @@ ODirsSt ENDS
 		mov [rbx].ODirsSt._Name		,rv(g_strdup,FolderName)
 		mov [rbx].ODirsSt.Dir		,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"DirID",0)
 		mov [rbx].ODirsSt.ID		,rvI4(g_key_file_get_integer,	lKeyProject,Dir_Key_,"ID",0)
-		m2m [rbx].ODirsSt.IDKey		,Dir_Key_
+		mov [rbx].ODirsSt.IDKey,rv(g_strdup,Dir_Key_)
 		.if  [rbx].ODirsSt.ID==0
 			m2m  [rbx].ODirsSt.ID,D_Id
 		.endif

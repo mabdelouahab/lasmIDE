@@ -292,7 +292,7 @@
    	.endp   
  			TreeView_Show_File proto OFile__:gpointer,__DirIter:gpointer 
   	GetMaxGroupIdNum PROTO pIdsList:qword, PrefixChar:byte
-    .proc TreeView_PopUp_Menu_Directory_Add_New_Files_Type uses rbx	, _menuitem:gpointer,  _userdata:gpointer
+    .proc TreeView_PopUp_Menu_Directory_Add_New_Files_Type uses rbx r12	, _menuitem:gpointer,  _userdata:gpointer
         local of:gpointer
         local pLabel:gpointer
     .shadow
@@ -309,9 +309,9 @@
 				xor rcx,rcx
 			.endif
 			
-			mov rbx,of
-			mov  [rbx].OFile.DirID ,cx
-			mov  [rbx].OFile.IDKey,rv(GetMaxGroupIdNum, Current_Prj_DirsIds, 'F')		
+			mov r12,of
+			mov [r12].OFile.DirID ,cx
+			mov [r12].OFile.IDKey,rv(GetMaxGroupIdNum, Current_Prj_FilesIds, 'F')		
 			invoke Files_Save_Content,of
 			invoke Projects_Insert_File,of   
 			invoke Projects_Save_Current_Project
